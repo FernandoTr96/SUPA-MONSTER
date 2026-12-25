@@ -33,8 +33,36 @@ In Claude Code, `/worktree <prompt>` creates a git worktree in `.trees/{name}` o
 - Agents do not commit. Review with `git -C .trees/{name} diff`, then commit on the branch and merge it into `main`.
 - Clean up with `git worktree remove .trees/{name}` and `git branch -d feature/{name}`.
 - Tasks that edit the same files will conflict when merged. Give each task a separate system.
-- Run `rojo serve` from one folder at a time: every worktree uses the same port.
 - `.trees/` is in `.gitignore`. OneDrive still syncs it.
+
+### Testing a branch in Studio
+
+Studio connects to one Rojo server at a time. Run one server, always on the default port (34872), from the folder you want to test. Test one branch at a time.
+
+1. Stop any running Rojo server, in PowerShell:
+
+   ```powershell
+   Stop-Process -Name rojo
+   ```
+
+   Or press `Ctrl+C` in the terminal that runs it.
+2. Check that none are left. No output means no server is running:
+
+   ```powershell
+   Get-Process rojo -ErrorAction SilentlyContinue
+   ```
+
+3. Start Rojo in the worktree you want to test:
+
+   ```powershell
+   cd "C:\Users\Ferna\OneDrive\Documentos\roblox studio\GILLAH\.trees\{name}"
+   rojo serve
+   ```
+
+4. In Studio, open the **Rojo** plugin, keep port 34872, and press **Connect**.
+5. To go back to `main`, repeat steps 1 to 4 from the main folder.
+
+To check which branch Studio has, search the Explorer for a file that only exists on that branch.
 
 ## Structure
 
