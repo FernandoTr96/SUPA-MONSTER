@@ -2,7 +2,7 @@
 
 ## Vision
 
-A multiplayer horror, chase and survival game. It takes inspiration from VR chase-horror games, with its own identity, characters, maps, sounds and mechanics.
+A multiplayer horror, chase and survival game, played in first person. It takes inspiration from VR chase-horror games, with its own identity, characters, maps, sounds and mechanics.
 
 ## Identity
 

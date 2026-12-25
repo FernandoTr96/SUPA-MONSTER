@@ -5,7 +5,7 @@ Phases run in this order. Each ends with a working, tested result, and the next 
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Technical foundations and Rojo setup | Done |
-| 1 | Character and movement | Not started |
+| 1 | Character and movement | In progress |
 | 2 | Multiplayer | Not started |
 | 3 | Round system | Not started |
 | 4 | Monsters and AI, one monster first | Not started |

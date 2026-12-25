@@ -3,8 +3,14 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- The client can run before ReplicatedStorage has finished replicating.
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local GameConfig = require(Shared:WaitForChild("Config"):WaitForChild("GameConfig")) :: any
+-- Shared modules require their children directly, so wait until everything has replicated.
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Simulation = require(ReplicatedStorage.Shared.Simulation)
+
+Simulation.Start()
 
 print(string.format("[%s] Client started (v%s)", GameConfig.Name, GameConfig.Version))

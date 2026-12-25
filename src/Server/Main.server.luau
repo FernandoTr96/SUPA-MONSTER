@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Simulation = require(ReplicatedStorage.Shared.Simulation)
 
 local serverSize = GameConfig.ServerSize
 if Players.MaxPlayers < serverSize.Min or Players.MaxPlayers > serverSize.Max then
@@ -18,5 +19,7 @@ if Players.MaxPlayers < serverSize.Min or Players.MaxPlayers > serverSize.Max th
 		)
 	)
 end
+
+Simulation.Start()
 
 print(string.format("[%s] Server started (v%s)", GameConfig.Name, GameConfig.Version))

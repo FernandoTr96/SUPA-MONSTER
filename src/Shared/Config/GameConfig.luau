@@ -3,7 +3,7 @@
 -- Everything here is visible to clients: never put secrets in this module.
 
 return table.freeze({
-	Name = "GILLAH",
+	Name = "SUPA MONSTER",
 	Version = "0.0.1",
 
 	-- Supported server size. The real limit is set in the experience's settings;

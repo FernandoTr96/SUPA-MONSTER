@@ -1,7 +1,14 @@
 {
-  "name": "GILLAH",
-  "servePlaceIds": [100338783868260],
-  "globIgnorePaths": ["**/.gitkeep"],
+  "name": "SUPA MONSTER",
+  "servePlaceIds": [
+    100338783868260
+  ],
+  "globIgnorePaths": [
+    "**/.gitkeep",
+    "**/Services/MovementService.luau",
+    "**/Shared/Abilities",
+    "**/Shared/Abilities/**"
+  ],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -15,6 +22,10 @@
       }
     },
     "StarterPlayer": {
+      "$properties": {
+        "CameraMode": "LockFirstPerson",
+        "EnableMouseLockOption": false
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/Client"

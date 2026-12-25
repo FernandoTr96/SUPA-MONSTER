@@ -16,14 +16,18 @@
 ## Decisions
 
 ### Files are the source of truth for scripts
-Rojo syncs `src/` to Studio. Maps and models stay in the place, because they are built visually. Rojo only manages the three folders in `default.project.json`.
+Rojo syncs `src/` to Studio. Maps and models stay in the place, because they are built visually. Rojo only manages the paths in `default.project.json`.
 
 ### No framework or packages
 Plain modules cover the current needs. A dependency is added only when it solves a problem we have.
 
-### To decide in phase 1
-Roblox now offers these systems, which affect how movement is built. Evaluate them before writing movement code:
+### Server Authority is on
+`Workspace.AuthorityMode` is `Server` in the place. The server decides the game state and each client predicts its own character. Gameplay simulation code must follow Roblox's Server Authority rules: https://create.roblox.com/docs/projects/server-authority
 
-- **Server Authority:** the server runs the game and the client predicts it.
-- **Character Controller Library:** movement abilities in Luau.
-- **Input Action System:** one input layer for keyboard, gamepad and touch.
+### Movement: Roblox's controller plus our own simulation
+The Character Controller Library (**Classic Movement** in Avatar Settings) handles walking, jumping and climbing. It is released for published games, but its **custom abilities** are in beta: they only run in Studio unless Roblox grants the experience access. Custom moves therefore live in `src/Shared/Simulation`, built on Server Authority and the Input Action System.
+
+Read movement state from the character's `ControllerManager`. The library does not keep `Humanoid.MoveDirection` or `Humanoid.FloorMaterial` up to date.
+
+### First person only
+`StarterPlayer.CameraMode` is `LockFirstPerson`, set in `default.project.json`.

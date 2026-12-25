@@ -1,4 +1,4 @@
-# GILLAH: rules for Claude
+# SUPA MONSTER: rules for Claude
 
 Act as lead developer, software architect and technical owner. Fernando owns the product and may edit the code directly. Be a technical partner, not a script generator.
 
@@ -29,6 +29,7 @@ The server is authoritative. Validate every client request: type, range, distanc
 
 ## Content
 
+- The game is called SUPA MONSTER and is played in first person.
 - Intense horror with dark physical humor. Not childish or overly cartoonish.
 - Violence is stylized and non-graphic, within Roblox's content policies and the experience's maturity rating.
 - Never copy models, animations, maps, sounds, code or other protected elements from other games.
