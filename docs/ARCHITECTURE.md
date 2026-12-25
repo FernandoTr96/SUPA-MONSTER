@@ -29,5 +29,16 @@ The Character Controller Library (**Classic Movement** in Avatar Settings) handl
 
 Read movement state from the character's `ControllerManager`. The library does not keep `Humanoid.MoveDirection` or `Humanoid.FloorMaterial` up to date.
 
+Simulation state must be identical on client and server, or the client rolls back and the camera shakes. Timers count down by the step's `deltaTime` in attributes (`ClimbTimeLeft`, `DashCooldownLeft`); they never store a clock time.
+
+### Player gravity is per character
+`Workspace.Gravity` stays at its default, so monsters and props are not affected. In the air, `PlayerMovement` gives back part of it to the player, so the player falls with `MovementConfig.Jump.RiseGravity` going up and `FallGravity` coming down. The jump takeoff speed is worked out from `Jump.Height` and `RiseGravity` by `CharacterService`, through `StarterPlayer.CharacterJumpPower`.
+
+### Collision groups
+Player characters are in `PlayerCharacters` and do not collide with each other, because bumping into another player, whom the client does not predict, causes corrections. Parts in `PlayerPassThrough` do not collide with players. Climbing rays use the player group, so they ignore the same parts. Monsters will need their own group in phase 2 or later.
+
 ### First person only
-`StarterPlayer.CameraMode` is `LockFirstPerson`, set in `default.project.json`.
+`StarterPlayer.CameraMode` is `LockFirstPerson`, set in `default.project.json`. `CursorController` hides the mouse cursor while the camera is in first person.
+
+### Order of camera render steps
+Three controllers run after Roblox's camera scripts, in this order: `CursorController` (`Camera + 1`) reads the camera before it is offset, `CameraSmoothingController` (`Camera + 2`) moves it, and `FirstPersonArmsController` (`Camera + 3`) draws the arms at its final position.

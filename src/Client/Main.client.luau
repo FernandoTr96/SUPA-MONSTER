@@ -10,7 +10,13 @@ end
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Simulation = require(ReplicatedStorage.Shared.Simulation)
+local CameraSmoothingController = require(script.Parent.Controllers.CameraSmoothingController)
+local CursorController = require(script.Parent.Controllers.CursorController)
+local FirstPersonArmsController = require(script.Parent.Controllers.FirstPersonArmsController)
 
 Simulation.Start()
+CursorController.Start()
+CameraSmoothingController.Start()
+FirstPersonArmsController.Start()
 
 print(string.format("[%s] Client started (v%s)", GameConfig.Name, GameConfig.Version))

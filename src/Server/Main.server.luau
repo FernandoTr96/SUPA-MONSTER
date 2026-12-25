@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Simulation = require(ReplicatedStorage.Shared.Simulation)
+local CharacterService = require(script.Parent.Services.CharacterService)
 
 local serverSize = GameConfig.ServerSize
 if Players.MaxPlayers < serverSize.Min or Players.MaxPlayers > serverSize.Max then
@@ -20,6 +21,8 @@ if Players.MaxPlayers < serverSize.Min or Players.MaxPlayers > serverSize.Max th
 	)
 end
 
+-- Before the simulation, so the first character already gets the jump and collision settings.
+CharacterService.Start()
 Simulation.Start()
 
 print(string.format("[%s] Server started (v%s)", GameConfig.Name, GameConfig.Version))
