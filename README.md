@@ -25,6 +25,17 @@ Edit scripts in `src/`, not in Studio: while Rojo is connected, the files overwr
 
 `default.project.json` only allows syncing to the SUPA MONSTER place, so code cannot be synced to another place by accident.
 
+## Parallel work with `/worktree`
+
+In Claude Code, `/worktree <prompt>` creates a git worktree in `.trees/{name}` on a new branch `feature/{name}`, then runs the prompt there in a background agent. Claude picks `{name}` from the prompt. Send several `/worktree` commands to run tasks in parallel. The skill is in `.claude/skills/worktree/SKILL.md`.
+
+- A worktree starts from the last commit. Uncommitted changes in the main folder are not in it, so commit first.
+- Agents do not commit. Review with `git -C .trees/{name} diff`, then commit on the branch and merge it into `main`.
+- Clean up with `git worktree remove .trees/{name}` and `git branch -d feature/{name}`.
+- Tasks that edit the same files will conflict when merged. Give each task a separate system.
+- Run `rojo serve` from one folder at a time: every worktree uses the same port.
+- `.trees/` is in `.gitignore`. OneDrive still syncs it.
+
 ## Structure
 
 | Folder | In Studio | Contents |
