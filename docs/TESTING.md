@@ -297,6 +297,9 @@ Random monster, not yet run in Studio:
 | R6 | Same, and the monster closes its window during play | One of the other two is picked and announced |
 | R7 | Private room with 2 players, several rounds | A new pick each round. Nobody is a monster during the vote |
 | R8 | A normal match with one player (Studio) | No monster and no text: it takes two |
+| R9 | **DEV TEST** on Map 1 with 8 bots, several times, as survivor and as monster | The monster appears at least 80 studs from every survivor. Survivors may share a spawn |
+| R10 | Walk around for a while, then press **Random monster** | The new monster appears far from where the survivors are now |
+| R11 | Reset the character as the monster, and as a survivor | It appears away from the other side again |
 
 In the published game, with at least two accounts:
 

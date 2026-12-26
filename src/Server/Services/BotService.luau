@@ -241,11 +241,11 @@ end
 
 local function spawnBot(role: Role, number: number, ownSession: any)
 	local bot = createBot(role, number)
-	local ground = MapService.GetRandomSpawn()
 	if not bot then
 		return
 	end
-	if session ~= ownSession or not ground then
+	local ground = if session == ownSession then MapService.ClaimBotSpawn(bot.Model, role) else nil
+	if not ground then
 		bot.Model:Destroy()
 		return
 	end

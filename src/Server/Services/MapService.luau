@@ -12,6 +12,9 @@
 --
 -- While a map is open, one loop looks for living characters outside it and brings them in. That
 -- covers the start of the match, late arrivals, respawns and anyone who gets out of the map.
+--
+-- The monster and the survivors get spawns at least MatchConfig.MonsterSpawnDistance apart, or as
+-- far apart as a small map allows.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +22,9 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local MatchConfig = require(ReplicatedStorage.Shared.Config.MatchConfig)
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+
+type Role = RoleConfig.Role
 
 local MAPS_FOLDER_NAME = "Maps"
 local SPAWNS_FOLDER_NAME = "Spawns"
@@ -56,8 +62,19 @@ local FALLBACK_PLATFORM_RADIUS = 12
 local START_SPREAD = 4 -- Players who share a SpawnLocation stand up to this far from its center
 local START_FALLBACK = CFrame.new(0, 10, 0) -- When the place has no SpawnLocation
 
+-- Studs. Smaller differences between two monster spawns are rounding, and count as a tie.
+local SCORE_TOLERANCE = 1
+
 local MIN_HIP_HEIGHT = 2 -- R6 rigs report a hip height of 0
 local GROUND_CLEARANCE = 0.5
+
+-- Who has a spawn: a player, or a bot's model.
+type Occupant = Player | Model
+
+type SpawnClaim = {
+	Index: number, -- In LoadedMap.Spawns
+	Role: Role, -- When it was claimed. A player's can change later
+}
 
 -- One loaded map. Replaced as a whole, so work left over from an old map can tell that it is old.
 type LoadedMap = {
@@ -65,7 +82,8 @@ type LoadedMap = {
 	Center: Vector3,
 	Size: Vector3,
 	Spawns: { CFrame }, -- Points on the ground, in random order
-	SpawnOf: { [Player]: number },
+	MonsterSpawn: number, -- Kept free of survivors until a monster is in the map
+	Claims: { [Occupant]: SpawnClaim },
 	Placing: { [Player]: boolean },
 	IsOpen: boolean,
 }
@@ -315,29 +333,119 @@ local function isInsideMap(map: LoadedMap, position: Vector3): boolean
 	return math.abs(offset.X) <= limit.X and math.abs(offset.Y) <= limit.Y and math.abs(offset.Z) <= limit.Z
 end
 
--- Each player keeps one spawn for the whole match. Two only share one if there are too few.
-local function getSpawn(map: LoadedMap, player: Player): CFrame
-	local index = map.SpawnOf[player]
-	if not index then
-		local uses = table.create(#map.Spawns, 0)
-		for _, usedIndex in map.SpawnOf do
-			uses[usedIndex] += 1
+-- The spawn with the most room around it. Spawns are shuffled, so ties are decided at random.
+local function findMonsterSpawn(spawns: { CFrame }): number
+	local best, bestScore = 1, -1
+	for index, spawn in spawns do
+		local score = 0
+		for _, other in spawns do
+			score += math.min((other.Position - spawn.Position).Magnitude, MatchConfig.MonsterSpawnDistance)
 		end
-		index = 1
-		for candidate, count in uses do
-			if count < uses[index] then
-				index = candidate
+		if score > bestScore + SCORE_TOLERANCE then
+			best, bestScore = index, score
+		end
+	end
+	return best
+end
+
+local function isGone(occupant: Occupant): boolean
+	if occupant:IsA("Player") then
+		return occupant.Parent ~= Players
+	end
+	return occupant.Parent == nil
+end
+
+-- Where someone with a spawn is now, or the spawn itself while they are on their way to it.
+local function getOccupantPosition(map: LoadedMap, occupant: Occupant, claim: SpawnClaim): Vector3
+	local position: Vector3? = nil
+	if occupant:IsA("Player") then
+		local root = getLivingRoot(occupant)
+		position = if root then root.Position else nil
+	else
+		position = occupant:GetPivot().Position
+	end
+	return if position and isInsideMap(map, position) then position else map.Spawns[claim.Index].Position
+end
+
+-- Positions of everyone with a role, except one.
+local function getPositions(map: LoadedMap, role: Role, except: Occupant): { Vector3 }
+	local positions = {}
+	for occupant, claim in map.Claims do
+		local currentRole = if occupant:IsA("Player") then RoleConfig.GetRole(occupant) else claim.Role
+		if occupant ~= except and currentRole == role and not isGone(occupant) then
+			table.insert(positions, getOccupantPosition(map, occupant, claim))
+		end
+	end
+	return positions
+end
+
+-- For each spawn, how far the nearest of these positions is.
+local function getClearances(map: LoadedMap, positions: { Vector3 }): { number }
+	local clearances = {}
+	for index, spawn in map.Spawns do
+		local nearest = math.huge
+		for _, position in positions do
+			nearest = math.min(nearest, (position - spawn.Position).Magnitude)
+		end
+		clearances[index] = nearest
+	end
+	return clearances
+end
+
+-- The reserved spawn, unless a survivor is near it: then the one farthest from all survivors.
+local function chooseMonsterSpawn(map: LoadedMap, occupant: Occupant): number
+	local clearances = getClearances(map, getPositions(map, "Survivor", occupant))
+	local best = map.MonsterSpawn
+	if clearances[best] < MatchConfig.MonsterSpawnDistance then
+		for index, clearance in clearances do
+			if clearance > clearances[best] then
+				best = index
 			end
 		end
-		map.SpawnOf[player] = index
 	end
+	return best
+end
+
+-- The least used spawn among those far enough from the monster. Two survivors only share one if
+-- there are too few.
+local function chooseSurvivorSpawn(map: LoadedMap, occupant: Occupant): number
+	local monsters = getPositions(map, "Monster", occupant)
+	if #monsters == 0 then
+		table.insert(monsters, map.Spawns[map.MonsterSpawn].Position)
+	end
+	local clearances = getClearances(map, monsters)
+	-- In a small map, the farther half of the spawns is used whatever the distance.
+	local sorted = table.clone(clearances)
+	table.sort(sorted)
+	local minClearance = math.min(MatchConfig.MonsterSpawnDistance, sorted[math.ceil(#sorted / 2)])
+
+	local uses = table.create(#map.Spawns, 0)
+	for other, claim in map.Claims do
+		if other ~= occupant and not isGone(other) then
+			uses[claim.Index] += 1
+		end
+	end
+	local best: number? = nil
+	for index, clearance in clearances do
+		if clearance >= minClearance and (not best or uses[index] < uses[best]) then
+			best = index
+		end
+	end
+	return best or 1
+end
+
+-- Chosen again each time someone enters the map, because everyone else has moved.
+local function claimSpawn(map: LoadedMap, occupant: Occupant, role: Role): CFrame
+	local index = if role == "Monster" then chooseMonsterSpawn(map, occupant) else chooseSurvivorSpawn(map, occupant)
+	map.Claims[occupant] = { Index = index, Role = role }
 	return map.Spawns[index]
 end
 
 -- Yields while the map streams in, but never longer than STREAM_TIMEOUT.
 local function bringIntoMap(map: LoadedMap, player: Player)
 	map.Placing[player] = true
-	local ground = getSpawn(map, player)
+	local role = RoleConfig.GetRole(player)
+	local ground = claimSpawn(map, player, role)
 
 	local isStreamed = false
 	task.spawn(function()
@@ -350,17 +458,17 @@ local function bringIntoMap(map: LoadedMap, player: Player)
 	end
 
 	map.Placing[player] = nil
-	-- The map can be gone by now. If the character is, the next pass tries again.
-	if map.IsOpen then
+	-- The map can be gone by now. If the character is, or it changed sides, the next pass tries again.
+	if map.IsOpen and RoleConfig.GetRole(player) == role then
 		moveCharacter(player, ground)
 	end
 end
 
 local function runPlacement(map: LoadedMap)
 	while map.IsOpen do
-		for player in map.SpawnOf do
-			if player.Parent ~= Players then
-				map.SpawnOf[player] = nil
+		for occupant in map.Claims do
+			if isGone(occupant) then
+				map.Claims[occupant] = nil
 			end
 		end
 		for _, player in Players:GetPlayers() do
@@ -404,9 +512,11 @@ local function returnToStart(map: LoadedMap)
 		warn("[MapService] The place has no enabled SpawnLocation. Returning players near the origin.")
 	end
 	local index = 0
-	for player in map.SpawnOf do
-		index += 1
-		moveCharacter(player, getStartPoint(spawns, index))
+	for occupant in map.Claims do
+		if occupant:IsA("Player") then
+			index += 1
+			moveCharacter(occupant, getStartPoint(spawns, index))
+		end
 	end
 end
 
@@ -443,13 +553,15 @@ function MapService.Load(mapId: string)
 		Center = center,
 		Size = size,
 		Spawns = spawns,
-		SpawnOf = {},
+		MonsterSpawn = findMonsterSpawn(spawns),
+		Claims = {},
 		Placing = {},
 		IsOpen = false,
 	}
 end
 
--- From now until Unload, everyone on the server belongs in the map. Does not yield.
+-- From now until Unload, everyone on the server belongs in the map. Choose the monster first, so
+-- players go straight to the right spawn. Does not yield.
 function MapService.Open()
 	local map = loadedMap
 	assert(map, "[MapService] Open needs a loaded map")
@@ -459,10 +571,11 @@ function MapService.Open()
 	end
 end
 
--- A random spawn of the loaded map, for bots. nil without a map.
-function MapService.GetRandomSpawn(): CFrame?
+-- The ground point where a bot has to appear. Put its model in Workspace right after, without
+-- yielding: one outside the game counts as gone. nil without a map.
+function MapService.ClaimBotSpawn(model: Model, role: Role): CFrame?
 	local map = loadedMap
-	return if map then map.Spawns[random:NextInteger(1, #map.Spawns)] else nil
+	return if map then claimSpawn(map, model, role) else nil
 end
 
 -- Starts sending the starting area to the players' devices, shortly before Unload takes them

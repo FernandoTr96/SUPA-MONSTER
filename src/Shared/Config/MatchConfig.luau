@@ -33,6 +33,10 @@ return table.freeze({
 	PlayingTime = 480, -- Match time limit
 	ResultsTime = 8,
 
+	-- Studs between the monster and the survivors when they appear. A sprinting monster covers 48
+	-- per second. Small maps get as close to it as they can.
+	MonsterSpawnDistance = 80,
+
 	Maps = table.freeze(Maps),
 	TestMap = TestMap :: MapInfo,
 

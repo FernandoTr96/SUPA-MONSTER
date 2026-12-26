@@ -254,7 +254,6 @@ local function runRoom(room: RoomInfo)
 		MatchState.SetSelectedMap(mapId)
 		MapService.Load(mapId)
 		enterPhase("Playing", getPlayingTime(room))
-		MapService.Open()
 		-- In a test match, DevService decides how the monster is chosen.
 		if not room.Dev then
 			MonsterService.PickRandom(0)
@@ -263,6 +262,7 @@ local function runRoom(room: RoomInfo)
 		if onMapOpened then
 			onMapOpened(room)
 		end
+		MapService.Open()
 		runCountdown(room, getPlayingTime(room))
 		if currentRoom ~= room then
 			return
@@ -319,7 +319,7 @@ local function onVote(player: Player, value: unknown)
 	publishVotes()
 end
 
--- Called when players start going to the map, and before it is removed. Set them before Start.
+-- Called right before players start going to the map, and before it is removed. Set them before Start.
 function MatchService.OnMapOpened(callback: (RoomInfo) -> ())
 	mapOpenedCallback = callback
 end
