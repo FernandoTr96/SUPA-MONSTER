@@ -284,6 +284,19 @@ Developer test matches and roles, not yet run in Studio:
 | D8 | Back in the lobby, or in the next round without the tools | You are a survivor of normal size and there are no bots |
 | D9 | Published game, with a second account | The second account sees no DEV TEST sign |
 
+Random monster, not yet run in Studio:
+
+| # | Test | Expected result |
+|---|---|---|
+| R1 | **DEV TEST** with **Monster: random** and 3 bots | A large text says who the monster is, you or a bot, for 6 seconds. The name stays under the clock |
+| R2 | Press **M** and **Random monster** about 10 times | A new text each time, also if the same one is picked again. Sometimes you, sometimes each bot. Only one monster at a time, and it matches the name |
+| R3 | While a bot is the monster, remove bots until that one is gone | Another monster is picked and announced |
+| R4 | Choose **Be monster**, then **Be survivor** | You are announced as the monster, then Bot 1 |
+| R5 | **Local Server** with 3 players, a normal public match | All three see the same name; the chosen one sees **YOU ARE THE MONSTER** and is the only large one |
+| R6 | Same, and the monster closes its window during play | One of the other two is picked and announced |
+| R7 | Private room with 2 players, several rounds | A new pick each round. Nobody is a monster during the vote |
+| R8 | A normal match with one player (Studio) | No monster and no text: it takes two |
+
 In the published game, with at least two accounts:
 
 | # | Test | Expected result |

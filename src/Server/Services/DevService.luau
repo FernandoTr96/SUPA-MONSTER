@@ -13,10 +13,9 @@ local MatchConfig = require(ReplicatedStorage.Shared.Config.MatchConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local RequestGuard = require(script.Parent.Parent.Utility.RequestGuard)
-local BotService = require(script.Parent.BotService)
 local MatchmakingService = require(script.Parent.MatchmakingService)
 local MatchService = require(script.Parent.MatchService)
-local RoleService = require(script.Parent.RoleService)
+local MonsterService = require(script.Parent.MonsterService)
 
 type DevSetup = DevConfig.DevSetup
 
@@ -67,12 +66,22 @@ local function readBotCount(value: unknown): number?
 	return value
 end
 
-local function readRole(value: unknown): RoleConfig.Role?
-	return if RoleConfig.IsRole(value) then value :: RoleConfig.Role else nil
+local function readRoleChoice(value: unknown): DevConfig.RoleChoice?
+	return if value == "Random" or RoleConfig.IsRole(value) then value :: DevConfig.RoleChoice else nil
+end
+
+-- A random setup gets a new pick each time.
+local function applySetup(setup: DevSetup)
+	if setup.Role == "Random" then
+		MonsterService.PickRandom(setup.BotCount)
+	else
+		local owner = if setup.Role == "Monster" then Players:GetPlayerByUserId(setup.OwnerId) else nil
+		MonsterService.Choose(owner, setup.BotCount)
+	end
 end
 
 local function startMatch(player: Player, isPrivate: unknown, roleValue: unknown, mapValue: unknown, botValue: unknown)
-	local role = readRole(roleValue)
+	local role = readRoleChoice(roleValue)
 	local mapId = RequestGuard.ReadString(mapValue, MAX_TEXT_LENGTH)
 	local botCount = readBotCount(botValue)
 	if type(isPrivate) ~= "boolean" or not role or not mapId or not isMapId(mapId) or not botCount then
@@ -101,27 +110,31 @@ local function onRequest(player: Player, action: unknown, ...: unknown)
 		return
 	end
 	if action == "SetRole" then
-		local role = readRole((...))
-		if role and role ~= setup.Role then
+		local role = readRoleChoice((...))
+		if role then
 			setup.Role = role
-			RoleService.SetRole(player, role)
-			BotService.Spawn(setup.BotCount, role) -- The bots change sides
+			applySetup(setup)
 		end
 	elseif action == "SetBots" then
 		local botCount = readBotCount((...))
 		if botCount then
 			setup.BotCount = botCount
-			BotService.Spawn(botCount, setup.Role)
+			if setup.Role == "Random" then
+				MonsterService.SetRandomBotCount(botCount)
+			else
+				applySetup(setup)
+			end
 		end
 	elseif action == "EndMatch" then
 		MatchService.EndMatch()
 	end
 end
 
-local function applyOwnerRole(player: Player)
+-- The developer can arrive, or come back, after the match started.
+local function restoreOwnerRole(player: Player)
 	local setup = activeSetup
-	if setup and setup.OwnerId == player.UserId then
-		RoleService.SetRole(player, setup.Role)
+	if setup and setup.OwnerId == player.UserId and setup.Role == "Monster" then
+		applySetup(setup)
 	end
 end
 
@@ -139,19 +152,10 @@ function DevService.Start()
 		end
 		local copy = table.clone(setup)
 		activeSetup = copy
-		for _, player in Players:GetPlayers() do
-			applyOwnerRole(player)
-		end
-		BotService.Spawn(copy.BotCount, copy.Role)
+		applySetup(copy)
 	end)
 	MatchService.OnMapClosing(function()
-		if activeSetup then
-			activeSetup = nil
-			BotService.Clear()
-			for _, player in Players:GetPlayers() do
-				RoleService.SetRole(player, "Survivor")
-			end
-		end
+		activeSetup = nil -- MatchService stops MonsterService
 	end)
 
 	local guard = RequestGuard.new(REQUEST_INTERVAL)
@@ -165,7 +169,7 @@ function DevService.Start()
 	local function onPlayerAdded(player: Player)
 		if isDeveloper(player) then
 			Remotes.Get("DevAccess"):FireClient(player)
-			applyOwnerRole(player)
+			restoreOwnerRole(player)
 		end
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)

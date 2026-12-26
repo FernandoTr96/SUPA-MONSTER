@@ -13,6 +13,7 @@ local DevService = require(script.Parent.Services.DevService)
 local LobbyService = require(script.Parent.Services.LobbyService)
 local MatchmakingService = require(script.Parent.Services.MatchmakingService)
 local MatchService = require(script.Parent.Services.MatchService)
+local MonsterService = require(script.Parent.Services.MonsterService)
 local RoleService = require(script.Parent.Services.RoleService)
 
 local serverSize = GameConfig.ServerSize
@@ -36,6 +37,7 @@ LobbyService.Start()
 -- Before the simulation, so the first character already gets the jump and collision settings.
 CharacterService.Start()
 RoleService.Start()
+MonsterService.Start()
 Simulation.Start()
 
 -- MatchService registers its room callbacks before matchmaking can call them.

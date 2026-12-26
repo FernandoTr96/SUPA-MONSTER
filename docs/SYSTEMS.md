@@ -11,7 +11,7 @@
 | RoleConfig | `src/Shared/Config/RoleConfig.luau` | Movement values of each role, the monster's body, and how to read a player's role |
 | DevConfig | `src/Shared/Config/DevConfig.luau` | Values of the developer tools and bots |
 | Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
-| MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map and room code as replicated attributes |
+| MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map, room code and monster as replicated attributes |
 | RequestGuard | `src/Server/Utility/RequestGuard.luau` | Rate limit and type checks for client requests |
 | ServerKindService | `src/Server/Services/ServerKindService.luau` | Says whether this server is a lobby, a match or a local Studio test |
 | LobbyService | `src/Server/Services/LobbyService.luau` | Loads the lobby, owns the spawns and the two spots, and checks that a player is at a spot |
@@ -21,9 +21,10 @@
 | MatchmakingHeartbeat | `src/Server/Services/MatchmakingHeartbeat.luau` | Publishes a match server's players and whether it takes more |
 | RoomRegistryService | `src/Server/Services/RoomRegistryService.luau` | Rooms, codes, seats and the public match list in MemoryStore |
 | RoleService | `src/Server/Services/RoleService.luau` | Sets a player's role, respawns them and gives the monster its body |
+| MonsterService | `src/Server/Services/MonsterService.luau` | Picks the monster at random when a match starts, replaces it if it leaves, and publishes who it is |
 | DevService | `src/Server/Services/DevService.luau` | Decides who is a developer and checks every request of the test tools |
 | BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases. Roblox pathfinding, no captures |
-| MatchService | `src/Server/Services/MatchService.luau` | Runs waiting, vote, play and results. Validates votes. The only writer of MatchState |
+| MatchService | `src/Server/Services/MatchService.luau` | Runs waiting, vote, play and results. Validates votes. Writes MatchState, except for the monster |
 | MapService | `src/Server/Services/MapService.luau` | Loads one map, or an empty walled one, and places players in it |
 | LobbyMenuController | `src/Client/Controllers/LobbyMenuController.luau` | Reacts to the lobby spots, sends lobby requests and shows their progress |
 | LobbyMenuView | `src/Client/Controllers/LobbyMenuView.luau` | Builds the private room panel and the status message |
@@ -31,6 +32,7 @@
 | MapVoteController | `src/Client/Controllers/MapVoteController.luau` | Map vote screen with live counts |
 | MatchHudController | `src/Client/Controllers/MatchHudController.luau` | Phase, time, room code and the match menu with Leave (M, D-pad up or on-screen button) |
 | MonsterStepsController | `src/Client/Controllers/MonsterStepsController.luau` | Heavy footsteps for every monster, player or bot. Values in `MonsterStepConfig` |
+| MonsterRevealController | `src/Client/Controllers/MonsterRevealController.luau` | Announces who the monster is when it is chosen |
 | DevToolsController | `src/Client/Controllers/DevToolsController.luau` | For developers only: the DEV TEST spot, its panel, and the tools next to the match menu |
 | MatchUi | `src/Client/Controllers/MatchUi.luau` | UI building blocks for the three above |
 | Server entry point | `src/Server/Main.server.luau` | Starts the server; warns if the server size is outside 12 to 30 |

@@ -2,6 +2,13 @@
 -- Tunable values for the on-screen HUD (client-only, visual). Sizes and offsets are in pixels.
 
 return table.freeze({
+	-- Who the monster is, shown when it is chosen.
+	MonsterReveal = table.freeze({
+		Duration = 6, -- Seconds
+		TopScale = 0.22, -- Height of the screen above it, from 0 to 1
+		MaxWidth = 560,
+	}),
+
 	DashIndicator = table.freeze({
 		Enabled = true,
 		Label = "DASH",

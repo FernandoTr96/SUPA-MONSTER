@@ -23,6 +23,7 @@ local LobbyMenuController = require(script.Parent.Controllers.LobbyMenuControlle
 local MapVoteController = require(script.Parent.Controllers.MapVoteController)
 local MatchHudController = require(script.Parent.Controllers.MatchHudController)
 local MonsterStepsController = require(script.Parent.Controllers.MonsterStepsController)
+local MonsterRevealController = require(script.Parent.Controllers.MonsterRevealController)
 local SlideCameraController = require(script.Parent.Controllers.SlideCameraController)
 local SlideSoundController = require(script.Parent.Controllers.SlideSoundController)
 local SpeedFovController = require(script.Parent.Controllers.SpeedFovController)
@@ -49,6 +50,7 @@ end
 LobbyMenuController.Start()
 MapVoteController.Start()
 MatchHudController.Start()
+MonsterRevealController.Start()
 DevToolsController.Start()
 
 print(string.format("[%s] Client started (v%s)", GameConfig.Name, GameConfig.Version))

@@ -34,6 +34,9 @@ local SIGN_OFFSET = Vector3.new(5, 9, 0) -- From the spot, toward the wall
 local SIGN_SIZE = Vector3.new(16, 5, 0.5)
 local SIGN_PIXELS_PER_STUD = 40
 
+-- What the lobby panel's role button goes through.
+local ROLE_CHOICES: { DevConfig.RoleChoice } = { "Survivor", "Monster", "Random" }
+
 local DevToolsController = {}
 
 local started = false
@@ -149,7 +152,7 @@ local function setUp()
 	local maps = table.clone(MatchConfig.Maps)
 	table.insert(maps, 1, MatchConfig.TestMap)
 	local isPrivate = true
-	local role: RoleConfig.Role = "Survivor"
+	local roleIndex = 1
 	local mapIndex = 1
 	local botCount = DevConfig.DefaultBots
 
@@ -165,7 +168,7 @@ local function setUp()
 		renderLobby()
 	end)
 	local setRole = addButton(lobbyPanel, 2, UiTheme.ButtonColor, function()
-		role = getOtherRole(role)
+		roleIndex = roleIndex % #ROLE_CHOICES + 1
 		renderLobby()
 	end)
 	local setMap = addButton(lobbyPanel, 3, UiTheme.ButtonColor, function()
@@ -178,7 +181,8 @@ local function setUp()
 	end)
 	function renderLobby()
 		setRules(if isPrivate then "Rules: private (votes again)" else "Rules: public (back to lobby)")
-		setRole(`Play as: {role}`)
+		local role = ROLE_CHOICES[roleIndex]
+		setRole(if role == "Random" then "Monster: random (players and bots)" else `Play as: {role}`)
 		setMap(`Map: {maps[mapIndex].DisplayName}`)
 		setBots(`Bots: {botCount}`)
 	end
@@ -198,7 +202,7 @@ local function setUp()
 	end
 	addButton(lobbyPanel, 5, UiTheme.AccentColor, function()
 		setLobbyOpen(false)
-		devRequest:FireServer("Start", isPrivate, role, maps[mapIndex].Id, botCount)
+		devRequest:FireServer("Start", isPrivate, ROLE_CHOICES[roleIndex], maps[mapIndex].Id, botCount)
 	end)("START")
 	addButton(lobbyPanel, 6, UiTheme.ButtonColor, function()
 		setLobbyOpen(false)
@@ -222,8 +226,7 @@ local function setUp()
 	matchPanel.Position = UDim2.new(0, UiTheme.Gap, 0.5, 0)
 
 	local setMatchRole = addButton(matchPanel, 1, UiTheme.ButtonColor, function()
-		role = getOtherRole(RoleConfig.GetRole(Players.LocalPlayer))
-		devRequest:FireServer("SetRole", role)
+		devRequest:FireServer("SetRole", getOtherRole(RoleConfig.GetRole(Players.LocalPlayer)))
 	end)
 	local setMatchBots: (string) -> ()
 	local function changeBots(change: number)
@@ -237,7 +240,10 @@ local function setUp()
 	setMatchBots = addButton(matchPanel, 3, UiTheme.ButtonColor, function()
 		changeBots(-1)
 	end)
-	addButton(matchPanel, 4, UiTheme.AccentColor, function()
+	addButton(matchPanel, 4, UiTheme.ButtonColor, function()
+		devRequest:FireServer("SetRole", "Random")
+	end)("Random monster")
+	addButton(matchPanel, 5, UiTheme.AccentColor, function()
 		devRequest:FireServer("EndMatch")
 	end)("End match")
 

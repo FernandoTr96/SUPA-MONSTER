@@ -1,7 +1,8 @@
 --!strict
 -- State of the match on this server, as attributes on one replicated folder. The server writes
--- it (MatchService only) and everyone else reads it.
+-- it (MatchService, and MonsterService for the monster) and everyone else reads it.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -31,6 +32,9 @@ function MatchState.Create()
 	folder:SetAttribute("SelectedMap", "")
 	folder:SetAttribute("RoomCode", "")
 	folder:SetAttribute("IsPrivate", false)
+	folder:SetAttribute("MonsterName", "")
+	folder:SetAttribute("MonsterUserId", 0)
+	folder:SetAttribute("MonsterPick", 0)
 	for _, map in MatchConfig.Maps do
 		folder:SetAttribute(VOTES_PREFIX .. map.Id, 0)
 	end
@@ -71,7 +75,27 @@ function MatchState.GetVotes(mapId: string): number
 	return (MatchState.GetFolder():GetAttribute(VOTES_PREFIX .. mapId) :: number?) or 0
 end
 
--- The setters are for MatchService, on the server.
+-- Name to show for the monster of the match, or "" when there is none.
+function MatchState.GetMonsterName(): string
+	return MatchState.GetFolder():GetAttribute("MonsterName") :: string
+end
+
+-- Client only.
+function MatchState.IsLocalPlayerMonster(): boolean
+	local player = Players.LocalPlayer
+	return player ~= nil and MatchState.GetFolder():GetAttribute("MonsterUserId") == player.UserId
+end
+
+-- The setters are for MatchService, on the server. SetMonster is for MonsterService.
+
+-- userId is 0 for a bot. MonsterPick goes last and changes every time, so clients can announce the
+-- same monster twice in a row.
+function MatchState.SetMonster(name: string, userId: number)
+	local folder = MatchState.GetFolder()
+	folder:SetAttribute("MonsterName", name)
+	folder:SetAttribute("MonsterUserId", userId)
+	folder:SetAttribute("MonsterPick", (folder:GetAttribute("MonsterPick") :: number) + 1)
+end
 
 function MatchState.SetPhase(phase: Phase)
 	MatchState.GetFolder():SetAttribute("Phase", phase)
