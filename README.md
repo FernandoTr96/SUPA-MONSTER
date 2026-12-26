@@ -35,6 +35,24 @@ In Claude Code, `/worktree <prompt>` creates a git worktree in `.trees/{name}` o
 - Tasks that edit the same files will conflict when merged. Give each task a separate system.
 - `.trees/` is in `.gitignore`. OneDrive still syncs it.
 
+### Grouping worktrees with `/worktree-group`
+
+`/worktree-group [branch-name]` commits the uncommitted work in each worktree in `.trees/` on its own branch. It then creates a new branch from the current branch (default name `feature/group-YYYY-MM-DD`) and merges every worktree branch into it. Claude resolves conflicts and asks when one needs a design decision. After all merges succeed, it removes the worktrees and deletes their branches. The skill is in `.claude/skills/worktree-group/SKILL.md`.
+
+- The main folder must have no uncommitted changes. The group branch is checked out there.
+- Stop Rojo in the worktrees first. Windows cannot remove a folder with open files.
+- Cleanup uses only `git worktree remove` and `git branch -d`, never forced, so unmerged or uncommitted work is never deleted.
+- The group branch is not merged into `main`. Test it in Studio, then merge it yourself.
+
+### One commit from all worktrees with `/worktree-commit`
+
+`/worktree-commit [message]` merges the work of every worktree in `.trees/` on a temporary branch, the same way as `/worktree-group`. It then adds the result to the current branch as one single commit, and removes the worktrees, their branches and the temporary branch. Without a message, Claude writes one that lists each worktree. The skill is in `.claude/skills/worktree-commit/SKILL.md`.
+
+- The commit goes on the branch that is checked out in the main folder. On `main` it lands on `main` directly. Switch branch first if you do not want that.
+- The main folder must have no uncommitted changes. Stop Rojo in the worktrees first.
+- The worktree branches are squashed, so they are deleted with `git branch -D`. The command does this only after checking that each branch's work is in the new commit. The report lists each branch's last commit so you can restore it.
+- Nothing is pushed.
+
 ### Testing a branch in Studio
 
 Studio connects to one Rojo server at a time. Run one server, always on the default port (34872), from the folder you want to test. Test one branch at a time.
