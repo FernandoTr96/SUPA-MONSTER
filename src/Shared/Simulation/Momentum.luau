@@ -13,7 +13,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local MovementState = require(script.Parent.MovementState)
 
 local MOVE_SPEED_ATTRIBUTE = "MoveSpeed"
@@ -27,9 +27,9 @@ end
 
 -- Call once per step for a character on the ground or in the air. Other states, such as the
 -- library's ladder climbing, are left alone.
-function Momentum.Simulate(humanoid: Humanoid, root: BasePart, isSprinting: boolean, isGrounded: boolean, deltaTime: number)
-	local ground = MovementConfig.Ground
-	local config = MovementConfig.Momentum
+function Momentum.Simulate(humanoid: Humanoid, root: BasePart, isSprinting: boolean, isGrounded: boolean, movement: RoleConfig.Movement, deltaTime: number)
+	local ground = movement.Ground
+	local config = movement.Momentum
 	local horizontalSpeed = getHorizontalSpeed(root)
 	local previous = (MovementState.Get(root, MOVE_SPEED_ATTRIBUTE) :: number?) or ground.WalkSpeed
 

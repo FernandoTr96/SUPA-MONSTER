@@ -13,7 +13,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.FirstPersonArmsConfig)
-local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local CameraSmoothingController = require(script.Parent.CameraSmoothingController)
 local SlideCameraController = require(script.Parent.SlideCameraController)
@@ -193,8 +193,9 @@ end
 
 -- 0 at walk speed or slower, 1 at sprint speed or faster.
 local function getSprintBlend(groundSpeed: number): number
-	local walk = MovementConfig.Ground.WalkSpeed
-	local sprint = MovementConfig.Ground.SprintSpeed
+	local ground = RoleConfig.GetMovement(RoleConfig.GetRole(Players.LocalPlayer)).Ground
+	local walk = ground.WalkSpeed
+	local sprint = ground.SprintSpeed
 	if sprint <= walk then
 		return 0
 	end

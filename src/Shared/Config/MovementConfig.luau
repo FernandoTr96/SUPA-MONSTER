@@ -1,5 +1,5 @@
 --!strict
--- Tunable movement values. Speeds are in studs per second, accelerations in studs per second
+-- Tunable movement values of the survivor. RoleConfig changes some of them for the monster. Speeds are in studs per second, accelerations in studs per second
 -- squared, times in seconds and distances in studs.
 
 return table.freeze({
@@ -67,6 +67,7 @@ return table.freeze({
 		MinLedgeFloorUp = 0.7, -- Lowest vertical part of that floor's normal: 1 is flat
 	}),
 	Slide = table.freeze({
+		Enabled = true,
 		-- Press the slide key while sprinting on the ground to slide in the direction of travel.
 		MinStartSpeed = 32, -- Horizontal speed needed to start: above walk speed, so only from a sprint
 		StartBoost = 10, -- Speed added at the start, on top of at least sprint speed
@@ -96,6 +97,7 @@ return table.freeze({
 		MaxPerAirtime = 1, -- Landing refills it. Stops endless climbing between two close walls
 	}),
 	Dash = table.freeze({
+		Enabled = true,
 		-- A short burst in the direction of movement, forward when standing still.
 		Speed = 75, -- Burst speed, well above sprint speed so it reads clearly
 		Duration = 0.2, -- About 15 studs at Speed

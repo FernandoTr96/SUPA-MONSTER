@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local HudConfig = require(ReplicatedStorage.Shared.Config.HudConfig)
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
 local GUI_NAME = "DashIndicator"
@@ -85,7 +86,8 @@ local function update(deltaTime: number)
 	local character = localPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root or not humanoid or humanoid.Health <= 0 then
+	local canDash = RoleConfig.GetMovement(RoleConfig.GetRole(localPlayer)).Dash.Enabled
+	if not root or not humanoid or humanoid.Health <= 0 or not canDash then
 		container.Visible = false
 		return
 	end

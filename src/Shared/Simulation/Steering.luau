@@ -9,7 +9,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 
 local RIGHT_ANGLE = math.pi / 2
 -- Below this angle the velocity already points where the player wants to go.
@@ -31,8 +31,8 @@ end
 
 -- inputDirection is the ControllerManager's MovingDirection. The caller checks that the player is
 -- on the ground and pressing a direction.
-function Steering.Simulate(root: BasePart, inputDirection: Vector3, deltaTime: number)
-	local config = MovementConfig.Steering
+function Steering.Simulate(root: BasePart, inputDirection: Vector3, movement: RoleConfig.Movement, deltaTime: number)
+	local config = movement.Steering
 	if config.TurnRate <= 0 then
 		return
 	end

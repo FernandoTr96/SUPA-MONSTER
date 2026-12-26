@@ -12,6 +12,7 @@ local CharacterService = require(script.Parent.Services.CharacterService)
 local LobbyService = require(script.Parent.Services.LobbyService)
 local MatchmakingService = require(script.Parent.Services.MatchmakingService)
 local MatchService = require(script.Parent.Services.MatchService)
+local RoleService = require(script.Parent.Services.RoleService)
 
 local serverSize = GameConfig.ServerSize
 if Players.MaxPlayers < serverSize.Min or Players.MaxPlayers > serverSize.Max then
@@ -33,6 +34,7 @@ MatchState.Create()
 LobbyService.Start()
 -- Before the simulation, so the first character already gets the jump and collision settings.
 CharacterService.Start()
+RoleService.Start()
 Simulation.Start()
 
 -- MatchService registers its room callbacks before matchmaking can call them.

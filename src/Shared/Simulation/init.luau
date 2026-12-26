@@ -66,7 +66,7 @@ local function simulate(deltaTime: number)
 		end
 		for _, group in GROUPS do
 			if group.SimulatePlayer then
-				group.SimulatePlayer(humanoid, root, context, deltaTime)
+				group.SimulatePlayer(player, humanoid, root, context, deltaTime)
 			end
 		end
 	end

@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local Dash = require(script.Parent.Dash)
 local JumpControl = require(script.Parent.JumpControl)
 local Momentum = require(script.Parent.Momentum)
@@ -17,6 +18,8 @@ local MIN_MOVE_INPUT = 0.1
 local FEET_CHECK_HEIGHT = 0.85
 -- Fractions of the climb reach in front of the body where the ledge check looks for a floor.
 local LEDGE_CHECK_REACH_FRACTIONS = { 0.5, 1 }
+
+type Movement = RoleConfig.Movement
 
 local PlayerMovement = {}
 
@@ -53,18 +56,18 @@ local function isGrounded(controllerManager: ControllerManager): boolean
 end
 
 -- Applied every step, so the values hold after a respawn or when the avatar's mass changes.
-local function applyHandling(controllerManager: ControllerManager, root: BasePart)
+local function applyHandling(movement: Movement, controllerManager: ControllerManager, root: BasePart)
 	local ground = controllerManager:FindFirstChildOfClass("GroundController")
 	if ground then
-		ground.AccelerationTime = MovementConfig.Ground.AccelerationTime
-		ground.DecelerationTime = MovementConfig.Ground.DecelerationTime
+		ground.AccelerationTime = movement.Ground.AccelerationTime
+		ground.DecelerationTime = movement.Ground.DecelerationTime
 	end
 
 	local air = controllerManager:FindFirstChildOfClass("AirController")
 	if air then
 		local steerLockLeft = (MovementState.Get(root, "WallJumpSteerLockLeft") :: number?) or 0
-		air.MoveMaxForce = if steerLockLeft > 0 then 0 else MovementConfig.Air.Acceleration * root.AssemblyMass
-		air.MaintainLinearMomentum = MovementConfig.Air.KeepsMomentum
+		air.MoveMaxForce = if steerLockLeft > 0 then 0 else movement.Air.Acceleration * root.AssemblyMass
+		air.MaintainLinearMomentum = movement.Air.KeepsMomentum
 	end
 end
 
@@ -74,33 +77,33 @@ local function isActionHeld(context: Instance, name: string): boolean
 end
 
 -- Hold to sprint. Momentum turns that into the speed the controllers aim for.
-local function simulateSpeed(controllerManager: ControllerManager, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
+local function simulateSpeed(movement: Movement, controllerManager: ControllerManager, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	local active = controllerManager.ActiveController
 	if not active or not (active:IsA("GroundController") or active:IsA("AirController")) then
 		return
 	end
-	Momentum.Simulate(humanoid, root, isActionHeld(context, "SprintAction"), isGrounded(controllerManager), deltaTime)
+	Momentum.Simulate(humanoid, root, isActionHeld(context, "SprintAction"), isGrounded(controllerManager), movement, deltaTime)
 end
 
 -- Slide while sprinting. Runs after Momentum, whose target speed it overrides while sliding.
-local function simulateSlide(controllerManager: ControllerManager, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
+local function simulateSlide(movement: Movement, controllerManager: ControllerManager, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	Slide.Simulate(humanoid, root, {
 		isSlideHeld = isActionHeld(context, "SlideAction"),
 		isSprinting = isActionHeld(context, "SprintAction"),
 		isGrounded = isGrounded(controllerManager),
-		canStart = not Dash.IsDashing(root),
+		canStart = movement.Slide.Enabled and not Dash.IsDashing(root),
 		inputDirection = controllerManager.MovingDirection,
 	}, deltaTime)
 end
 
 -- Sharp cornering on the ground. In the air, the AirController and Momentum steer instead. A
 -- slide steers on its own, and a dash holds its direction.
-local function simulateSteering(controllerManager: ControllerManager, root: BasePart, deltaTime: number)
+local function simulateSteering(movement: Movement, controllerManager: ControllerManager, root: BasePart, deltaTime: number)
 	local move = controllerManager.MovingDirection
 	if not isGrounded(controllerManager) or move.Magnitude <= MIN_MOVE_INPUT or Slide.IsSliding(root) or Dash.IsDashing(root) then
 		return
 	end
-	Steering.Simulate(root, move, deltaTime)
+	Steering.Simulate(root, move, movement, deltaTime)
 end
 
 -- Rays see what the player's body would collide with: no other players, no pass-through props.
@@ -115,9 +118,9 @@ end
 
 -- Finds a climbable wall in a direction. Only anchored parts count, so players and loose props
 -- cannot be climbed.
-local function findWall(origin: Vector3, direction: Vector3, params: RaycastParams): RaycastResult?
-	local hit = workspace:Raycast(origin, direction * MovementConfig.Climb.Reach, params)
-	if not hit or not hit.Instance.Anchored or math.abs(hit.Normal.Y) > MovementConfig.Climb.MaxWallTilt then
+local function findWall(movement: Movement, origin: Vector3, direction: Vector3, params: RaycastParams): RaycastResult?
+	local hit = workspace:Raycast(origin, direction * movement.Climb.Reach, params)
+	if not hit or not hit.Instance.Anchored or math.abs(hit.Normal.Y) > movement.Climb.MaxWallTilt then
 		return nil
 	end
 	return hit
@@ -125,8 +128,8 @@ end
 
 -- True when there is a floor in front of the player, just below the feet: the top of the wall
 -- they were climbing. Checked at several distances so thin walls count too.
-local function hasLedgeInFront(root: BasePart, direction: Vector3, feetDistance: number, params: RaycastParams): boolean
-	local config = MovementConfig.Climb
+local function hasLedgeInFront(movement: Movement, root: BasePart, direction: Vector3, feetDistance: number, params: RaycastParams): boolean
+	local config = movement.Climb
 	local down = -Vector3.yAxis * (feetDistance + config.LedgeCheckDepth)
 	for _, reachFraction in LEDGE_CHECK_REACH_FRACTIONS do
 		local hit = workspace:Raycast(root.Position + direction * config.Reach * reachFraction, down, params)
@@ -140,14 +143,14 @@ end
 -- Jumps backward off the wall being climbed, to escape a chaser. Either a new press of jump, in
 -- any direction, or moving away from the wall with jump held. It works while climbing, for a short
 -- grace time after, and for as long as the climbed wall stays within reach.
-local function simulateWallJump(controllerManager: ControllerManager, root: BasePart, context: Instance, deltaTime: number)
+local function simulateWallJump(movement: Movement, controllerManager: ControllerManager, root: BasePart, context: Instance, deltaTime: number)
 	local action = context:FindFirstChild("ClimbAction") :: InputAction?
 	local character = root.Parent
 	if not action or not character then
 		return
 	end
 
-	local config = MovementConfig.WallJump
+	local config = movement.WallJump
 	local held = action:GetState() == true
 	local wasHeld = MovementState.Get(root, "ClimbWasHeld") == true
 	-- Zero when no wall was climbed since the last landing.
@@ -169,7 +172,7 @@ local function simulateWallJump(controllerManager: ControllerManager, root: Base
 		local movesAway = move.Magnitude > MIN_MOVE_INPUT and move.Unit:Dot(away) >= config.MinAwayFromWall
 		if
 			(not wasHeld or movesAway)
-			and (graceLeft > 0 or findWall(root.Position, -away, makeRaycastParams(character)) ~= nil)
+			and (graceLeft > 0 or findWall(movement, root.Position, -away, makeRaycastParams(character)) ~= nil)
 		then
 			root.AssemblyLinearVelocity = away * config.AwaySpeed + Vector3.yAxis * config.UpSpeed
 			MovementState.Set(root, "IsClimbing", false)
@@ -189,14 +192,14 @@ end
 -- Hold jump in the air while pushing into a wall to climb it. Climbing time is limited and the
 -- climb slows from Speed to EndSpeed as it runs out. The player is pushed over the edge when
 -- the feet pass the top.
-local function simulateClimb(controllerManager: ControllerManager, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
+local function simulateClimb(movement: Movement, controllerManager: ControllerManager, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	local action = context:FindFirstChild("ClimbAction") :: InputAction?
 	local character = root.Parent
 	if not action or not character then
 		return
 	end
 
-	local config = MovementConfig.Climb
+	local config = movement.Climb
 	local timeLeft = (MovementState.Get(root, "ClimbTimeLeft") :: number?) or config.MaxTime
 	local wasClimbing = MovementState.Get(root, "IsClimbing") == true
 	local isClimbing = false
@@ -210,8 +213,8 @@ local function simulateClimb(controllerManager: ControllerManager, humanoid: Hum
 		local params = makeRaycastParams(character)
 		local feetDistance = humanoid.HipHeight + root.Size.Y / 2
 		local feetOffset = feetDistance * FEET_CHECK_HEIGHT
-		local wall = findWall(root.Position, direction, params)
-			or findWall(root.Position - Vector3.yAxis * feetOffset, direction, params)
+		local wall = findWall(movement, root.Position, direction, params)
+			or findWall(movement, root.Position - Vector3.yAxis * feetOffset, direction, params)
 
 		if wall and -wall.Normal:Dot(direction) >= config.MinTowardWall then
 			-- A jump keeps its own upward speed; climbing takes over once it slows down.
@@ -225,9 +228,9 @@ local function simulateClimb(controllerManager: ControllerManager, humanoid: Hum
 				root.AssemblyLinearVelocity = Vector3.yAxis * upSpeed - wall.Normal * config.WallPressSpeed
 				-- Lets simulateWallJump jump off this wall, now or shortly after letting go.
 				MovementState.Set(root, "ClimbWallNormal", wall.Normal)
-				MovementState.Set(root, "WallJumpGraceLeft", MovementConfig.WallJump.GraceTime)
+				MovementState.Set(root, "WallJumpGraceLeft", movement.WallJump.GraceTime)
 			end
-		elseif wasClimbing and not wall and hasLedgeInFront(root, direction, feetDistance, params) then
+		elseif wasClimbing and not wall and hasLedgeInFront(movement, root, direction, feetDistance, params) then
 			root.AssemblyLinearVelocity = direction * config.LedgePushSpeed + Vector3.yAxis * config.LedgeLiftSpeed
 			-- Over the top: jumping back would undo the climb.
 			MovementState.Set(root, "WallJumpGraceLeft", 0)
@@ -240,13 +243,13 @@ local function simulateClimb(controllerManager: ControllerManager, humanoid: Hum
 end
 
 -- Dash burst on the ground, or one air dash per jump. Not during a slide or a climb.
-local function simulateDash(controllerManager: ControllerManager, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
+local function simulateDash(movement: Movement, controllerManager: ControllerManager, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	local active = controllerManager.ActiveController
 	Dash.Simulate(humanoid, root, {
 		isDashHeld = isActionHeld(context, "DashAction"),
 		isGrounded = isGrounded(controllerManager),
 		isAirborne = active ~= nil and active:IsA("AirController") and MovementState.Get(root, "IsClimbing") ~= true,
-		canStart = not Slide.IsSliding(root),
+		canStart = movement.Dash.Enabled and not Slide.IsSliding(root),
 		inputDirection = controllerManager.MovingDirection,
 		minMoveInput = MIN_MOVE_INPUT,
 	}, deltaTime)
@@ -264,21 +267,22 @@ local function simulateJump(controllerManager: ControllerManager, root: BasePart
 	}, deltaTime)
 end
 
-function PlayerMovement.SimulatePlayer(humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
+function PlayerMovement.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	local controllerManager = humanoid.Parent and humanoid.Parent:FindFirstChildOfClass("ControllerManager")
 	if not controllerManager then
 		return
 	end
-	applyHandling(controllerManager, root)
-	simulateSpeed(controllerManager, humanoid, root, context, deltaTime)
-	simulateSlide(controllerManager, humanoid, root, context, deltaTime)
-	simulateSteering(controllerManager, root, deltaTime)
+	local movement = RoleConfig.GetMovement(RoleConfig.GetRole(player))
+	applyHandling(movement, controllerManager, root)
+	simulateSpeed(movement, controllerManager, humanoid, root, context, deltaTime)
+	simulateSlide(movement, controllerManager, humanoid, root, context, deltaTime)
+	simulateSteering(movement, controllerManager, root, deltaTime)
 	-- Before climbing: a wall jump rises faster than Climb.Speed, so the same press cannot also
 	-- start a new climb.
-	simulateWallJump(controllerManager, root, context, deltaTime)
-	simulateClimb(controllerManager, humanoid, root, context, deltaTime)
+	simulateWallJump(movement, controllerManager, root, context, deltaTime)
+	simulateClimb(movement, controllerManager, humanoid, root, context, deltaTime)
 	simulateJump(controllerManager, root, context, deltaTime) -- After climbing, which sets IsClimbing
-	simulateDash(controllerManager, humanoid, root, context, deltaTime)
+	simulateDash(movement, controllerManager, humanoid, root, context, deltaTime)
 end
 
 return PlayerMovement
