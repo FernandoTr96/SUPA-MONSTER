@@ -241,12 +241,12 @@ local function startMatchServer()
 		-- else is sent here by the public search, and everyone goes back to the lobby at the end.
 		-- It must not be published: it could overwrite the entry of a private room.
 		warn(`[Matchmaking] Room {if ok then "not found" else "lookup failed"}: running an unlisted match`)
-		room = { ServerId = game.PrivateServerId, IsPrivate = false, Code = "", Dev = nil }
+		room = { ServerId = game.PrivateServerId, IsPrivate = false, Code = "" } :: RoomInfo
 	end
 
 	Players.PlayerAdded:Connect(checkArrival)
 	if roomReadyCallback then
-		roomReadyCallback(room)
+		roomReadyCallback(room :: RoomInfo)
 	end
 end
 
