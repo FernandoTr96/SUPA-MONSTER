@@ -1,7 +1,7 @@
 --!strict
 -- The local survivor's heartbeat while a monster is close. Client-only and cosmetic. There is one
 -- heart however many monsters there are: the closest one sets the volume. Monsters
--- do not hear it. A monster that is face to face with the player does not count (EyeContact).
+-- do not hear it. It fades out once that monster is right next to the player.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -11,7 +11,6 @@ local SoundService = game:GetService("SoundService")
 
 local HeartbeatConfig = require(ReplicatedStorage.Shared.Config.HeartbeatConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
-local EyeContact = require(script.Parent.Parent.Utility.EyeContact)
 
 local ROOT_NAME = "HumanoidRootPart"
 
@@ -85,7 +84,6 @@ local function getMonsterDistance(): number
 			and humanoid.Health > 0
 			and root
 			and root:IsA("BasePart")
-			and not EyeContact.HasWith(character, root)
 		then
 			nearest = math.min(nearest, (root.Position - camera.CFrame.Position).Magnitude)
 		end
@@ -93,15 +91,16 @@ local function getMonsterDistance(): number
 	return nearest
 end
 
--- 0 when there is no monster close enough.
+-- 0 when no monster is close enough, or when one is right next to the player.
 local function getVolume(): number
 	local distance = getMonsterDistance()
 	if distance >= HeartbeatConfig.StartDistance or not isLivingSurvivor() then
 		return 0
 	end
-	local range = HeartbeatConfig.StartDistance - HeartbeatConfig.FullDistance
-	local closeness = math.clamp((HeartbeatConfig.StartDistance - distance) / range, 0, 1)
-	return HeartbeatConfig.Volume * (HeartbeatConfig.EdgeVolume + (1 - HeartbeatConfig.EdgeVolume) * closeness)
+	local config = HeartbeatConfig
+	local closeness = math.clamp((config.StartDistance - distance) / (config.StartDistance - config.FullDistance), 0, 1)
+	local presence = math.clamp((distance - config.SilentDistance) / (config.FullDistance - config.SilentDistance), 0, 1)
+	return config.Volume * (config.EdgeVolume + (1 - config.EdgeVolume) * closeness) * presence
 end
 
 function HeartbeatController.Start()

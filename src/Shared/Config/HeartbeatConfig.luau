@@ -7,7 +7,8 @@ return table.freeze({
 	SoundId = "rbxasset://sounds/action_jump_land.mp3",
 
 	StartDistance = 45, -- No heartbeat from here on. The breathing starts farther away
-	FullDistance = 12, -- Loudest from here in
+	FullDistance = 18, -- Loudest here
+	SilentDistance = 10, -- Fades out from FullDistance to here: silent when it is right next to you
 	Volume = 0.9, -- At FullDistance
 	EdgeVolume = 0.25, -- Fraction of the volume at StartDistance
 

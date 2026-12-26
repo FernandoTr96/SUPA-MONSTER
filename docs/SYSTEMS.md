@@ -33,10 +33,9 @@
 | LobbyMenuInputBlocker | `src/Client/Controllers/LobbyMenuInputBlocker.luau` | Keeps the character still while the private room panel is open |
 | MapVoteController | `src/Client/Controllers/MapVoteController.luau` | Map vote screen with live counts |
 | MatchHudController | `src/Client/Controllers/MatchHudController.luau` | Phase, time, room code and the match menu with Leave (M, D-pad up or on-screen button) |
-| MonsterBreathController | `src/Client/Controllers/MonsterBreathController.luau` | Breathing of every monster, player or bot, louder and faster as it gets closer. Silences its footsteps. Values in `MonsterBreathConfig` |
+| MonsterBreathController | `src/Client/Controllers/MonsterBreathController.luau` | Breathing of every monster, player or bot, louder and faster as it gets closer, silent right next to it. Silences its footsteps. Values in `MonsterBreathConfig` |
 | MonsterRevealController | `src/Client/Controllers/MonsterRevealController.luau` | Announces who the monster is when it is chosen |
-| EyeContact | `src/Client/Utility/EyeContact.luau` | Whether the player and a monster are face to face. Silences the breathing and the heartbeat. Values in `EyeContactConfig` |
-| HeartbeatController | `src/Client/Controllers/HeartbeatController.luau` | The survivor's own heartbeat while a monster is close: steady rhythm, volume by distance. Values in `HeartbeatConfig` |
+| HeartbeatController | `src/Client/Controllers/HeartbeatController.luau` | The survivor's own heartbeat while a monster is close: steady rhythm, volume by distance, silent right next to it. Values in `HeartbeatConfig` |
 | DevToolsController | `src/Client/Controllers/DevToolsController.luau` | For developers only: the DEV TEST spot, its panel, and the tools next to the match menu |
 | MatchUi | `src/Client/Controllers/MatchUi.luau` | UI building blocks for the three above |
 | Server entry point | `src/Server/Main.server.luau` | Starts the server; warns if the server size is outside 12 to 30 |

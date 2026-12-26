@@ -280,7 +280,7 @@ Developer test matches and roles, not yet run in Studio:
 | D5 | As the monster, run, turn and climb. Press Q and V | Faster than a survivor, wider turns, slower climbing. No dash or slide, and no dash bar. No camera shake, and the feet do not sink or float. You are about 13 studs tall and see from head height |
 | D5b | As a survivor, let the monster bot come close, then get away from it | Breathing starts faint at about 90 studs, gets louder and faster as it approaches, and fades as you escape. The monster has no footsteps, and does not hear its own breathing |
 | D5c | Keep getting closer to the monster bot, then escape. Repeat as the monster | From about 45 studs a slow, steady heartbeat joins the breathing. Its rhythm stays the same and its volume rises. It stops when you escape. The monster never hears it |
-| D5d | Near the monster bot, turn to face it as it comes at you, then turn away. Also face it with a wall between you | Face to face, the breathing and heartbeat go silent. They come back about half a second after you turn away. Behind a wall they keep playing |
+| D5d | Let the monster bot come right next to you, then move away. Try it facing it and with your back to it | Breathing and heartbeat are loudest at about 18 studs, then fade to silence by about 10. They return as you move away. Where you look makes no difference |
 | D6 | Reset the character as the monster | Still the monster after respawn |
 | D7 | Add and remove bots, then **End match** | The number changes. Results show, then a vote (private) or the lobby (public) |
 | D8 | Back in the lobby, or in the next round without the tools | You are a survivor of normal size and there are no bots |

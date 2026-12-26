@@ -7,14 +7,15 @@ return table.freeze({
 	SoundId = "rbxasset://sounds/action_falling.ogg",
 
 	StartDistance = 90, -- Silent from here on
-	FullDistance = 12, -- Loudest and fastest from here in
+	FullDistance = 18, -- Loudest and fastest here
+	SilentDistance = 10, -- Fades out from FullDistance to here: silent when it is right next to you
 	Volume = 0.9, -- At FullDistance
 	-- Above 1, the breathing stays faint for longer and swells when the monster is close.
 	DistanceCurve = 1.6,
 	SmoothTime = 0.25, -- How quickly it follows a change of distance
 
 	FarBreathTime = 3.4, -- Length of one breath, in and out, when the monster is far
-	NearBreathTime = 1.5, -- The same when it is next to you
+	NearBreathTime = 1.5, -- The same at FullDistance
 
 	-- Parts of one breath, as fractions of its length. The rest is silence between them.
 	InhalePart = 0.36,
