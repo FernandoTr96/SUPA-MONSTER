@@ -9,6 +9,7 @@
 | MatchConfig | `src/Shared/Config/MatchConfig.luau` | Tunable match values: players, times, maps, room codes, Studio overrides |
 | UiTheme | `src/Shared/Config/UiTheme.luau` | Colors, fonts and sizes shared by the menus and match HUD |
 | RoleConfig | `src/Shared/Config/RoleConfig.luau` | Movement values of each role, the monster's body, and how to read a player's role |
+| MonkeySkinConfig | `src/Shared/Config/MonkeySkinConfig.luau` | The survivors' monkey body: shapes, materials, range of random fur colors, and how to read a player's color |
 | DevConfig | `src/Shared/Config/DevConfig.luau` | Values of the developer tools and bots |
 | Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
 | MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map, room code and monster as replicated attributes |
@@ -21,6 +22,7 @@
 | MatchmakingHeartbeat | `src/Server/Services/MatchmakingHeartbeat.luau` | Publishes a match server's players and whether it takes more |
 | RoomRegistryService | `src/Server/Services/RoomRegistryService.luau` | Rooms, codes, seats and the public match list in MemoryStore |
 | RoleService | `src/Server/Services/RoleService.luau` | Sets a player's role, respawns them and gives the monster its body |
+| SkinService | `src/Server/Services/SkinService.luau` | Gives survivors, players and bots, the monkey body in a random color. Writes the `FurColor` attribute on the Player |
 | MonsterService | `src/Server/Services/MonsterService.luau` | Picks the monster at random when a match starts, replaces it if it leaves, and publishes who it is |
 | DevService | `src/Server/Services/DevService.luau` | Decides who is a developer and checks every request of the test tools |
 | BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases. Roblox pathfinding, no captures |

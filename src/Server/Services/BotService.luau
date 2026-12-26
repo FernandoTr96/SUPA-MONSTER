@@ -13,6 +13,7 @@ local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local MapService = require(script.Parent.MapService)
 local RoleService = require(script.Parent.RoleService)
+local SkinService = require(script.Parent.SkinService)
 
 type Role = RoleConfig.Role
 
@@ -30,7 +31,6 @@ local RUN_ANIMATION = "rbxassetid://507767714"
 local MIN_RUN_SPEED = 1
 -- Speed at which the run animation of a normal body matches the ground.
 local RUN_ANIMATION_SPEED = 16
-local SURVIVOR_COLOR = Color3.fromRGB(150, 118, 84)
 local MAX_FLEE_TURN = math.rad(60) -- Random turn while fleeing, so bots do not all run one way
 local SPAWN_LIFT = 1 -- Of the feet above the ground
 
@@ -130,13 +130,12 @@ end
 
 -- Yields. nil if Roblox could not build the character.
 local function createBot(role: Role, number: number): Bot?
-	local description = Instance.new("HumanoidDescription")
+	local description: HumanoidDescription
 	if role == "Monster" then
+		description = Instance.new("HumanoidDescription")
 		RoleService.MakeMonsterDescription(description)
 	else
-		for _, part in { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" } do
-			(description :: any)[part .. "Color"] = SURVIVOR_COLOR
-		end
+		description = SkinService.MakeDescription()
 	end
 	local ok, result = pcall(function()
 		return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
@@ -158,6 +157,9 @@ local function createBot(role: Role, number: number): Bot?
 	humanoid.DisplayName = BotService.GetName(number)
 	humanoid.UseJumpPower = false
 	humanoid.JumpHeight = Config.JumpHeight
+	if role == "Survivor" then
+		SkinService.Dress(model, SkinService.GetRandomFurColor())
+	end
 	-- Same group as players: bumping into a bot would cause corrections on the player's screen.
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then

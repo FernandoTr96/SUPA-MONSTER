@@ -15,6 +15,7 @@ local MatchmakingService = require(script.Parent.Services.MatchmakingService)
 local MatchService = require(script.Parent.Services.MatchService)
 local MonsterService = require(script.Parent.Services.MonsterService)
 local RoleService = require(script.Parent.Services.RoleService)
+local SkinService = require(script.Parent.Services.SkinService)
 
 local serverSize = GameConfig.ServerSize
 if Players.MaxPlayers < serverSize.Min or Players.MaxPlayers > serverSize.Max then
@@ -37,6 +38,7 @@ LobbyService.Start()
 -- Before the simulation, so the first character already gets the jump and collision settings.
 CharacterService.Start()
 RoleService.Start()
+SkinService.Start()
 MonsterService.Start()
 Simulation.Start()
 

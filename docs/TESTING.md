@@ -302,6 +302,18 @@ Random monster, not yet run in Studio:
 | R10 | Walk around for a while, then press **Random monster** | The new monster appears far from where the survivors are now |
 | R11 | Reset the character as the monster, and as a survivor | It appears away from the other side again |
 
+Survivor skin, not yet run in Studio:
+
+| # | Test | Expected result |
+|---|---|---|
+| K1 | **Local Server** with 3 players, look at each other in the lobby | Each one is a monkey with long arms, a bare face and chest, and no legs. No avatar, clothes, accessories or default face show. Colors are random and the same on every screen |
+| K2 | Look at your own arms | Same fur color as your body on the other screens, with darker hands. The body never blocks the view |
+| K3 | Watch another player walk, sprint, jump, climb, dash and slide | The shapes follow the body with no gaps at the shoulders or elbows |
+| K4 | Sprint, dash and climb with **Ctrl+Shift+F6** open | Moves as before the skin: no camera shake, and the prediction success rate stays high |
+| K5 | Reset the character several times | The same color each time |
+| K6 | **DEV TEST** with 3 bots | Survivor bots are monkeys, each with its own color |
+| K7 | **Be monster**, then **Be survivor** | The monster keeps its large dark body and dark arms. Then the monkey and its color come back |
+
 In the published game, with at least two accounts:
 
 | # | Test | Expected result |

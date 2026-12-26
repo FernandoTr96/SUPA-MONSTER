@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.FirstPersonArmsConfig)
+local MonkeySkinConfig = require(ReplicatedStorage.Shared.Config.MonkeySkinConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local CameraSmoothingController = require(script.Parent.CameraSmoothingController)
@@ -174,6 +175,20 @@ local function buildModel(): Model
 		table.insert(arms, { side = side, upper = upper, fore = fore, hand = hand })
 	end
 	return newModel
+end
+
+-- A survivor's arms match the body the other players see. The monster keeps the config's colors.
+local function applyColors()
+	local furColor = if RoleConfig.GetRole(localPlayer) == "Survivor"
+		then MonkeySkinConfig.GetFurColor(localPlayer)
+		else nil
+	local armColor = furColor or Config.Look.Color
+	local handColor = if furColor then MonkeySkinConfig.GetSkinColor(furColor) else Config.Look.HandColor
+	for _, arm in arms do
+		arm.upper.Color = armColor
+		arm.fore.Color = armColor
+		arm.hand.Color = handColor
+	end
 end
 
 local function mirror(point: Vector3, side: number): Vector3
@@ -459,7 +474,11 @@ function FirstPersonArmsController.Start()
 
 	model = buildModel()
 	resetAnimation()
+	applyColors()
 	table.insert(connections, localPlayer.CharacterAdded:Connect(resetAnimation))
+	for _, attribute in { MonkeySkinConfig.FurColorAttribute, RoleConfig.RoleAttribute } do
+		table.insert(connections, localPlayer:GetAttributeChangedSignal(attribute):Connect(applyColors))
+	end
 	RunService:BindToRenderStep(RENDER_STEP_NAME, RENDER_PRIORITY, onRenderStep)
 end
 
