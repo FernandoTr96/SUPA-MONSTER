@@ -1,0 +1,36 @@
+--!strict
+-- Values of the developer test tools. Clients can read this, so it holds nothing secret: who is a
+-- developer is decided in DevService, on the server.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+
+-- What a developer chose for a test match.
+export type DevSetup = {
+	OwnerId: number, -- User id of the developer who started it, the only one who controls it
+	Role: RoleConfig.Role,
+	MapId: string,
+	BotCount: number,
+}
+
+return table.freeze({
+	MaxBots = 8,
+	DefaultBots = 3,
+
+	-- Center of the spot on the lobby's floor, counted from LobbyConfig.Position: by the +X wall.
+	-- It faces the middle of the room.
+	SpotOffset = Vector3.new(50, 0, 10),
+
+	Bot = table.freeze({
+		ThinkInterval = 0.4, -- Seconds between two decisions of a bot
+		FleeDistance = 70, -- A survivor bot runs from a monster this close
+		FleeStep = 45, -- How far away it tries to get each time
+		WanderDistance = 60,
+		ArriveDistance = 5, -- Close enough to a point of the path to go for the next one
+		StuckTime = 1.5, -- Seconds without getting closer before it looks for another way
+		JumpHeight = 10,
+		AgentRadius = 2.5,
+		AgentHeight = 6,
+	}),
+})

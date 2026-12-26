@@ -17,6 +17,7 @@ local DashCooldownController = require(script.Parent.Controllers.DashCooldownCon
 local DashSpeedLinesController = require(script.Parent.Controllers.DashSpeedLinesController)
 local DashFootstepsController = require(script.Parent.Controllers.DashFootstepsController)
 local DashJumpSoundController = require(script.Parent.Controllers.DashJumpSoundController)
+local DevToolsController = require(script.Parent.Controllers.DevToolsController)
 local FirstPersonArmsController = require(script.Parent.Controllers.FirstPersonArmsController)
 local LobbyMenuController = require(script.Parent.Controllers.LobbyMenuController)
 local MapVoteController = require(script.Parent.Controllers.MapVoteController)
@@ -46,5 +47,6 @@ end
 LobbyMenuController.Start()
 MapVoteController.Start()
 MatchHudController.Start()
+DevToolsController.Start()
 
 print(string.format("[%s] Client started (v%s)", GameConfig.Name, GameConfig.Version))

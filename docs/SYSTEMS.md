@@ -8,6 +8,8 @@
 | LobbyConfig | `src/Shared/Config/LobbyConfig.luau` | Tunable lobby values: position, spots, simple room |
 | MatchConfig | `src/Shared/Config/MatchConfig.luau` | Tunable match values: players, times, maps, room codes, Studio overrides |
 | UiTheme | `src/Shared/Config/UiTheme.luau` | Colors, fonts and sizes shared by the menus and match HUD |
+| RoleConfig | `src/Shared/Config/RoleConfig.luau` | Movement values of each role, the monster's body, and how to read a player's role |
+| DevConfig | `src/Shared/Config/DevConfig.luau` | Values of the developer tools and bots |
 | Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
 | MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map and room code as replicated attributes |
 | RequestGuard | `src/Server/Utility/RequestGuard.luau` | Rate limit and type checks for client requests |
@@ -18,6 +20,9 @@
 | MatchmakingTeleporter | `src/Server/Services/MatchmakingTeleporter.luau` | Teleports with limited retries |
 | MatchmakingHeartbeat | `src/Server/Services/MatchmakingHeartbeat.luau` | Publishes a match server's players and whether it takes more |
 | RoomRegistryService | `src/Server/Services/RoomRegistryService.luau` | Rooms, codes, seats and the public match list in MemoryStore |
+| RoleService | `src/Server/Services/RoleService.luau` | Sets a player's role, respawns them and gives the monster its body |
+| DevService | `src/Server/Services/DevService.luau` | Decides who is a developer and checks every request of the test tools |
+| BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases. Roblox pathfinding, no captures |
 | MatchService | `src/Server/Services/MatchService.luau` | Runs waiting, vote, play and results. Validates votes. The only writer of MatchState |
 | MapService | `src/Server/Services/MapService.luau` | Loads one map, or an empty walled one, and places players in it |
 | LobbyMenuController | `src/Client/Controllers/LobbyMenuController.luau` | Reacts to the lobby spots, sends lobby requests and shows their progress |
@@ -25,7 +30,8 @@
 | LobbyMenuInputBlocker | `src/Client/Controllers/LobbyMenuInputBlocker.luau` | Keeps the character still while the private room panel is open |
 | MapVoteController | `src/Client/Controllers/MapVoteController.luau` | Map vote screen with live counts |
 | MatchHudController | `src/Client/Controllers/MatchHudController.luau` | Phase, time, room code and the match menu with Leave (M, D-pad up or on-screen button) |
-| MatchUi | `src/Client/Controllers/MatchUi.luau` | UI building blocks for the two above |
+| DevToolsController | `src/Client/Controllers/DevToolsController.luau` | For developers only: the DEV TEST spot, its panel, and the tools next to the match menu |
+| MatchUi | `src/Client/Controllers/MatchUi.luau` | UI building blocks for the three above |
 | Server entry point | `src/Server/Main.server.luau` | Starts the server; warns if the server size is outside 12 to 30 |
 | CharacterService | `src/Server/Services/CharacterService.luau` | Sets the jump takeoff speed and puts player characters in the `PlayerCharacters` collision group. Registers the `PlayerPassThrough` group for props players walk through |
 | MovementConfig | `src/Shared/Config/MovementConfig.luau` | Tunable movement values |

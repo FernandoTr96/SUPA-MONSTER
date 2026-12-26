@@ -251,7 +251,7 @@ Write down for each mode: does the client log the state change (T2), does the ch
 
 ## Phase 2: lobby and matches
 
-Not yet run in Studio. In Studio, one player is enough to start and a match lasts 60 seconds (`MatchConfig.Studio`). Players now spawn in the lobby, so `Workspace.MovementTestArea` cannot be reached on foot. To run the phase 1 tests, copy it to `ServerStorage.Maps` in Studio, name the copy `Map1` and vote for Map 1.
+Not yet run in Studio. In Studio, one player is enough to start and a match lasts 60 seconds (`MatchConfig.Studio`). Players now spawn in the lobby, so `Workspace.MovementTestArea` cannot be reached on foot. To run the phase 1 tests, start a test match on **Test area** from the DEV TEST spot, with 0 bots.
 
 | # | Test | Expected result |
 |---|---|---|
@@ -268,6 +268,20 @@ Not yet run in Studio. In Studio, one player is enough to start and a match last
 | L11 | From the client command bar, far from the spots, run `game.ReplicatedStorage.MatchRemotes.RequestPublicMatch:FireServer()` | "You are too far away". No match starts |
 | L12 | Local Server with 3 players: tie the vote, leave during it, reset during play | Live counts, a random map among the tied ones, the vote of whoever left removed, a different spawn each |
 | L13 | Repeat L2, L6 and L7 with the Device Emulator and a gamepad | Prompts, panel and match menu work. Check that gamepad A does not jump while voting |
+
+Developer test matches and roles, not yet run in Studio:
+
+| # | Test | Expected result |
+|---|---|---|
+| D1 | In the lobby, look at the wall on the right | A **DEV TEST** sign with a red block. **E** opens its panel |
+| D2 | Start with Test area, survivor and 3 bots | You go straight to the movement test area, standing on solid ground. One large dark bot chases you, two wander and run from it |
+| D3 | Let the monster bot reach you | Nothing happens: captures come in phase 3 |
+| D4 | Press **M** and choose **Be monster** | You respawn larger and dark. All bots become survivors and run from you |
+| D5 | As the monster, run, turn and climb. Press Q and V | Faster than a survivor, wider turns, slower climbing. No dash or slide, and no dash bar. No camera shake, and the feet do not sink or float |
+| D6 | Reset the character as the monster | Still the monster after respawn |
+| D7 | Add and remove bots, then **End match** | The number changes. Results show, then a vote (private) or the lobby (public) |
+| D8 | Back in the lobby, or in the next round without the tools | You are a survivor of normal size and there are no bots |
+| D9 | Published game, with a second account | The second account sees no DEV TEST sign |
 
 In the published game, with at least two accounts:
 

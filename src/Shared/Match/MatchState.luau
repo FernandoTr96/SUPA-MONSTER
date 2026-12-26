@@ -91,6 +91,13 @@ function MatchState.SetRoom(isPrivate: boolean, code: string)
 	folder:SetAttribute("RoomCode", code)
 end
 
+-- For a developer's test match: who controls it and how many bots it has. nil clears both.
+function MatchState.SetDev(ownerId: number?, botCount: number?)
+	local folder = MatchState.GetFolder()
+	folder:SetAttribute("DevBots", botCount)
+	folder:SetAttribute("DevOwnerId", ownerId)
+end
+
 function MatchState.SetVotes(mapId: string, count: number)
 	MatchState.GetFolder():SetAttribute(VOTES_PREFIX .. mapId, count)
 end

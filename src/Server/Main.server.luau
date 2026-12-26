@@ -9,6 +9,7 @@ local MatchState = require(ReplicatedStorage.Shared.Match.MatchState)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local Simulation = require(ReplicatedStorage.Shared.Simulation)
 local CharacterService = require(script.Parent.Services.CharacterService)
+local DevService = require(script.Parent.Services.DevService)
 local LobbyService = require(script.Parent.Services.LobbyService)
 local MatchmakingService = require(script.Parent.Services.MatchmakingService)
 local MatchService = require(script.Parent.Services.MatchService)
@@ -39,6 +40,7 @@ Simulation.Start()
 
 -- MatchService registers its room callbacks before matchmaking can call them.
 MatchService.Start()
+DevService.Start()
 MatchmakingService.Start()
 
 print(string.format("[%s] Server started (v%s)", GameConfig.Name, GameConfig.Version))

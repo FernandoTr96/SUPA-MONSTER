@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DevConfig = require(ReplicatedStorage.Shared.Config.DevConfig)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local RoomRegistryService = require(script.Parent.RoomRegistryService)
 
@@ -62,6 +63,20 @@ function MatchmakingSearch.CreatePrivateRoom(userId: number): (RoomInfo?, LobbyE
 	local room = RoomRegistryService.CreatePrivateRoom()
 	if room and RoomRegistryService.ClaimSeat(room, userId, true) == "Claimed" then
 		return room, nil
+	end
+	return nil, "ServiceUnavailable"
+end
+
+-- A private one gets a code, so the developer can bring testers.
+function MatchmakingSearch.CreateDevRoom(userId: number, isPrivate: boolean, setup: DevConfig.DevSetup): (RoomInfo?, LobbyError?)
+	local room: RoomInfo? = if isPrivate
+		then RoomRegistryService.CreatePrivateRoom()
+		else createPublicRoom(RoomRegistryService.CreateServerId())
+	if room then
+		room.Dev = setup
+		if RoomRegistryService.ClaimSeat(room, userId, true) == "Claimed" then
+			return room, nil
+		end
 	end
 	return nil, "ServiceUnavailable"
 end

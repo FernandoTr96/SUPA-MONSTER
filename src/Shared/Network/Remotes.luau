@@ -7,6 +7,8 @@
 --   RequestJoinRoom(code)         join a private room by its code
 --   RequestReturnToLobby()        leave the match
 --   CastVote(mapId)               vote for a map, or change the vote
+--   DevRequest(action, ...)       test tools, only accepted from developers (DevService)
+--   DevAccess()                   server to client: this player is a developer
 --   LobbyStatus(status, error?)   server to client: progress of the player's lobby request
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +23,8 @@ export type RemoteName =
 	| "RequestJoinRoom"
 	| "RequestReturnToLobby"
 	| "CastVote"
+	| "DevRequest"
+	| "DevAccess"
 	| "LobbyStatus"
 
 -- Idle: nothing in progress. Failed: comes with a LobbyError; the player can try again.
@@ -42,6 +46,8 @@ local NAMES: { RemoteName } = {
 	"RequestJoinRoom",
 	"RequestReturnToLobby",
 	"CastVote",
+	"DevRequest",
+	"DevAccess",
 	"LobbyStatus",
 }
 

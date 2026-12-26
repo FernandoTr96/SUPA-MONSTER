@@ -17,6 +17,7 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DevConfig = require(ReplicatedStorage.Shared.Config.DevConfig)
 local MatchConfig = require(ReplicatedStorage.Shared.Config.MatchConfig)
 
 -- Change the version when the stored format changes, so old and new servers never mix.
@@ -44,11 +45,13 @@ export type RoomInfo = {
 	ServerId: string, -- The reserved server's id (TeleportOptions.ReservedServerId)
 	IsPrivate: boolean,
 	Code: string, -- "" for a public match
+	Dev: DevConfig.DevSetup?, -- A developer's test match. Never listed for other players
 }
 
 type RoomRecord = {
 	IsPrivate: boolean,
 	Code: string,
+	Dev: DevConfig.DevSetup?,
 	Open: boolean, -- Whether new seats can be claimed
 	PlayerCount: number, -- Players on the match server at its last publish
 	Claims: { [string]: number }, -- User id -> os.time() when the seat of a travelling player expires
@@ -207,7 +210,7 @@ function RoomRegistryService.GetRoom(serverId: string): (boolean, RoomInfo?)
 	if not record then
 		return ok, nil
 	end
-	return ok, { ServerId = serverId, IsPrivate = record.IsPrivate, Code = record.Code }
+	return ok, { ServerId = serverId, IsPrivate = record.IsPrivate, Code = record.Code, Dev = record.Dev }
 end
 
 -- Server ids of public matches that probably have free seats, fullest first so matches fill up
@@ -266,6 +269,7 @@ function RoomRegistryService.ClaimSeat(room: RoomInfo, userId: number, mayCreate
 				record = {
 					IsPrivate = room.IsPrivate,
 					Code = room.Code,
+					Dev = room.Dev,
 					Open = true,
 					PlayerCount = 0,
 					Claims = {},
@@ -298,6 +302,7 @@ function RoomRegistryService.ClaimSeat(room: RoomInfo, userId: number, mayCreate
 			return {
 				IsPrivate = record.IsPrivate,
 				Code = record.Code,
+				Dev = record.Dev,
 				Open = true,
 				PlayerCount = record.PlayerCount,
 				Claims = claims,
@@ -308,7 +313,7 @@ function RoomRegistryService.ClaimSeat(room: RoomInfo, userId: number, mayCreate
 		return "Error"
 	end
 
-	if result == "Claimed" and not room.IsPrivate then
+	if result == "Claimed" and not room.IsPrivate and not room.Dev then
 		updatePublicIndex(room.ServerId, true, seatsTaken)
 	end
 	return result
@@ -328,6 +333,7 @@ function RoomRegistryService.ReleaseSeat(serverId: string, userId: number)
 			return {
 				IsPrivate = record.IsPrivate,
 				Code = record.Code,
+				Dev = record.Dev,
 				Open = record.Open,
 				PlayerCount = record.PlayerCount,
 				Claims = claims,
@@ -355,6 +361,7 @@ function RoomRegistryService.PublishRoom(room: RoomInfo, userIds: { number }, is
 			return {
 				IsPrivate = room.IsPrivate,
 				Code = room.Code,
+				Dev = room.Dev,
 				Open = open,
 				PlayerCount = #userIds,
 				Claims = claims,
@@ -366,7 +373,7 @@ function RoomRegistryService.PublishRoom(room: RoomInfo, userIds: { number }, is
 		if reserveCode(room.Code, room.ServerId) == false then
 			warn("[RoomRegistry] The code of this room now belongs to another room")
 		end
-	elseif ok then
+	elseif ok and not room.Dev then
 		updatePublicIndex(room.ServerId, open, seatsTaken)
 	end
 end

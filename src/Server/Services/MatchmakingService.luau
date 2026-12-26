@@ -11,6 +11,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DevConfig = require(ReplicatedStorage.Shared.Config.DevConfig)
 local LobbyConfig = require(ReplicatedStorage.Shared.Config.LobbyConfig)
 local MatchConfig = require(ReplicatedStorage.Shared.Config.MatchConfig)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
@@ -30,6 +31,7 @@ type LobbyRequest =
 	{ Kind: "Public" }
 	| { Kind: "Create" }
 	| { Kind: "Join", Code: string }
+	| { Kind: "Dev", IsPrivate: boolean, Setup: DevConfig.DevSetup }
 
 local MAX_CODE_INPUT = 32 -- Bytes. Leaves room for spaces around the code
 -- Seconds between rounds of teleports for players whose match is over and could not leave.
@@ -39,6 +41,7 @@ local PROGRESS_STATUS: { [string]: LobbyStatus } = {
 	Public = "Searching",
 	Create = "Creating",
 	Join = "Joining",
+	Dev = "Creating",
 }
 
 local MatchmakingService = {}
@@ -83,6 +86,8 @@ local function findRoom(player: Player, request: LobbyRequest): (RoomInfo?, Lobb
 		return MatchmakingSearch.FindPublicMatch(player.UserId)
 	elseif request.Kind == "Create" then
 		return MatchmakingSearch.CreatePrivateRoom(player.UserId)
+	elseif request.Kind == "Dev" then
+		return MatchmakingSearch.CreateDevRoom(player.UserId, request.IsPrivate, request.Setup)
 	end
 	return MatchmakingSearch.JoinPrivateRoom(player.UserId, request.Code)
 end
@@ -138,11 +143,12 @@ end
 
 -- LocalStudio ----------------------------------------------------------------------------------
 
-local function openLocalRoom(isPrivate: boolean)
+local function openLocalRoom(isPrivate: boolean, setup: DevConfig.DevSetup?)
 	local room: RoomInfo = {
 		ServerId = "",
 		IsPrivate = isPrivate,
 		Code = if isPrivate then RoomRegistryService.GenerateCode() else "",
+		Dev = setup,
 	}
 	localRoom = room
 	-- Deferred, like closing, so the two callbacks always run in the order they were asked for.
@@ -175,8 +181,12 @@ local function handleLocalRequest(player: Player, request: LobbyRequest)
 			return
 		end
 	elseif not room then
-		openLocalRoom(request.Kind == "Create")
-	elseif request.Kind == "Create" or room.IsPrivate then
+		if request.Kind == "Dev" then
+			openLocalRoom(request.IsPrivate, request.Setup)
+		else
+			openLocalRoom(request.Kind == "Create", nil)
+		end
+	elseif request.Kind ~= "Public" or room.IsPrivate or room.Dev then
 		-- Another test client already opened a different room, and there is only one.
 		sendStatus(player, "Failed", "Busy")
 		return
@@ -231,7 +241,7 @@ local function startMatchServer()
 		-- else is sent here by the public search, and everyone goes back to the lobby at the end.
 		-- It must not be published: it could overwrite the entry of a private room.
 		warn(`[Matchmaking] Room {if ok then "not found" else "lookup failed"}: running an unlisted match`)
-		room = { ServerId = game.PrivateServerId, IsPrivate = false, Code = "" }
+		room = { ServerId = game.PrivateServerId, IsPrivate = false, Code = "", Dev = nil }
 	end
 
 	Players.PlayerAdded:Connect(checkArrival)
@@ -346,6 +356,16 @@ function MatchmakingService.ReturnToLobby(players: { Player })
 			end
 		end
 		returnPlayers(players)
+	end
+end
+
+-- Opens a test match for a developer and sends them there. DevService checks who may ask. Yields.
+function MatchmakingService.OpenDevRoom(player: Player, isPrivate: boolean, setup: DevConfig.DevSetup)
+	local request: LobbyRequest = { Kind = "Dev", IsPrivate = isPrivate, Setup = setup }
+	if serverKind == "Lobby" then
+		handleLobbyRequest(player, request)
+	elseif serverKind == "LocalStudio" then
+		handleLocalRequest(player, request)
 	end
 end
 

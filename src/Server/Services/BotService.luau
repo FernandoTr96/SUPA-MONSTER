@@ -1,0 +1,280 @@
+--!strict
+-- Simple bots for developer test matches: survivors that wander and run from monsters, and a
+-- monster that chases the nearest survivor. They only walk, run and jump along Roblox's paths, not
+-- through the movement simulation, so they do not climb, dash or slide like a player.
+
+local PathfindingService = game:GetService("PathfindingService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local DevConfig = require(ReplicatedStorage.Shared.Config.DevConfig)
+local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local MapService = require(script.Parent.MapService)
+local RoleService = require(script.Parent.RoleService)
+
+type Role = RoleConfig.Role
+
+type Bot = {
+	Model: Model,
+	Humanoid: Humanoid,
+	Root: BasePart,
+	Role: Role,
+}
+
+local Config = DevConfig.Bot
+-- Roblox's default R15 animations.
+local IDLE_ANIMATION = "rbxassetid://507766388"
+local RUN_ANIMATION = "rbxassetid://507767714"
+local MIN_RUN_SPEED = 1
+local SURVIVOR_COLOR = Color3.fromRGB(150, 118, 84)
+local MAX_FLEE_TURN = math.rad(60) -- Random turn while fleeing, so bots do not all run one way
+local SPAWN_LIFT = 4
+
+local BotService = {}
+
+local random = Random.new()
+local bots: { Bot } = {}
+-- Replaced to stop every bot, including those still being created.
+local session = {}
+
+local function isAlive(humanoid: Humanoid?): boolean
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
+-- Positions of the living players and bots with a role.
+local function getPositions(role: Role): { Vector3 }
+	local positions = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = humanoid and humanoid.RootPart
+		if root and isAlive(humanoid) and RoleService.GetRole(player) == role then
+			table.insert(positions, root.Position)
+		end
+	end
+	for _, bot in bots do
+		if bot.Role == role and isAlive(bot.Humanoid) then
+			table.insert(positions, bot.Root.Position)
+		end
+	end
+	return positions
+end
+
+local function getNearest(from: Vector3, positions: { Vector3 }): (Vector3?, number)
+	local nearest: Vector3? = nil
+	local distance = math.huge
+	for _, position in positions do
+		local candidate = (position - from).Magnitude
+		if candidate < distance then
+			nearest, distance = position, candidate
+		end
+	end
+	return nearest, distance
+end
+
+local function getRandomDirection(): Vector3
+	local angle = random:NextNumber(0, 2 * math.pi)
+	return Vector3.new(math.cos(angle), 0, math.sin(angle))
+end
+
+-- Where the bot wants to go now, and whether it runs.
+local function decide(bot: Bot): (Vector3?, boolean)
+	local position = bot.Root.Position
+	if bot.Role == "Monster" then
+		local prey = getNearest(position, getPositions("Survivor"))
+		return prey, true
+	end
+
+	local monster, distance = getNearest(position, getPositions("Monster"))
+	if monster and distance <= Config.FleeDistance then
+		local away = Vector3.new(position.X - monster.X, 0, position.Z - monster.Z)
+		local direction = if away.Magnitude > 0 then away.Unit else getRandomDirection()
+		local turn = CFrame.Angles(0, random:NextNumber(-MAX_FLEE_TURN, MAX_FLEE_TURN), 0)
+		return position + turn:VectorToWorldSpace(direction) * Config.FleeStep, true
+	end
+	return position + getRandomDirection() * Config.WanderDistance, false
+end
+
+local function playAnimations(humanoid: Humanoid)
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	local function load(id: string): AnimationTrack
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local track = (animator :: Animator):LoadAnimation(animation)
+		track.Looped = true
+		return track
+	end
+	local idle, run = load(IDLE_ANIMATION), load(RUN_ANIMATION)
+	idle:Play()
+	humanoid.Running:Connect(function(speed)
+		if speed > MIN_RUN_SPEED and not run.IsPlaying then
+			run:Play()
+		elseif speed <= MIN_RUN_SPEED and run.IsPlaying then
+			run:Stop()
+		end
+	end)
+end
+
+-- Yields. nil if Roblox could not build the character.
+local function createBot(role: Role, number: number): Bot?
+	local description = Instance.new("HumanoidDescription")
+	if role == "Monster" then
+		RoleService.MakeMonsterDescription(description)
+	else
+		for _, part in { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" } do
+			(description :: any)[part .. "Color"] = SURVIVOR_COLOR
+		end
+	end
+	local ok, result = pcall(function()
+		return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
+	end)
+	if not ok then
+		warn(`[BotService] Could not create a bot: {result}`)
+		return nil
+	end
+
+	local model = result :: Model
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local root = humanoid and humanoid.RootPart
+	if not humanoid or not root then
+		warn("[BotService] The bot has no Humanoid or root part")
+		model:Destroy()
+		return nil
+	end
+	model.Name = `{role}Bot{number}`
+	humanoid.DisplayName = `{role} bot {number}`
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = Config.JumpHeight
+	-- Same group as players: bumping into a bot would cause corrections on the player's screen.
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.CollisionGroup = MovementConfig.Collision.PlayerGroup
+		end
+	end
+	return { Model = model, Humanoid = humanoid, Root = root, Role = role }
+end
+
+-- Walks a path until it ends, the bot gets stuck or it is time to decide again. Yields.
+local function follow(bot: Bot, destination: Vector3, isCurrent: () -> boolean)
+	local path = PathfindingService:CreatePath({
+		AgentRadius = Config.AgentRadius,
+		AgentHeight = Config.AgentHeight,
+		AgentCanJump = true,
+	})
+	local ok = pcall(function()
+		path:ComputeAsync(bot.Root.Position, destination)
+	end)
+	if not isCurrent() then
+		return
+	end
+	if not ok or path.Status ~= Enum.PathStatus.Success then
+		-- No way there on foot: go straight for a moment, which also gets it off odd spots.
+		bot.Humanoid:MoveTo(destination)
+		task.wait(Config.ThinkInterval)
+		return
+	end
+
+	local startedAt = os.clock()
+	for index, waypoint in path:GetWaypoints() do
+		if index == 1 then
+			continue -- Where the bot already is
+		end
+		if waypoint.Action == Enum.PathWaypointAction.Jump then
+			bot.Humanoid.Jump = true
+		end
+		bot.Humanoid:MoveTo(waypoint.Position)
+		local closest = math.huge
+		local closestAt = os.clock()
+		while true do
+			local offset = waypoint.Position - bot.Root.Position
+			local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+			if distance <= Config.ArriveDistance then
+				break
+			end
+			if distance < closest - 0.5 then
+				closest, closestAt = distance, os.clock()
+			elseif os.clock() - closestAt > Config.StuckTime then
+				bot.Humanoid.Jump = true
+				return
+			end
+			-- Monsters aim at a moving player, and survivors react to one that gets close.
+			if os.clock() - startedAt > Config.ThinkInterval and (bot.Role == "Monster" or select(2, decide(bot))) then
+				return
+			end
+			task.wait()
+			if not isCurrent() then
+				return
+			end
+		end
+	end
+end
+
+local function runBot(bot: Bot, isCurrent: () -> boolean)
+	local ground = RoleConfig.GetMovement(bot.Role).Ground
+	while isCurrent() do
+		local destination, isRunning = decide(bot)
+		bot.Humanoid.WalkSpeed = if isRunning then ground.SprintSpeed else ground.WalkSpeed
+		if destination then
+			follow(bot, destination, isCurrent)
+		end
+		task.wait() -- Never loops without yielding
+	end
+end
+
+local function spawnBot(role: Role, number: number, ownSession: any)
+	local bot = createBot(role, number)
+	local ground = MapService.GetRandomSpawn()
+	if not bot then
+		return
+	end
+	if session ~= ownSession or not ground then
+		bot.Model:Destroy()
+		return
+	end
+	bot.Model:PivotTo(ground + Vector3.yAxis * SPAWN_LIFT)
+	bot.Model.Parent = workspace
+	playAnimations(bot.Humanoid)
+	table.insert(bots, bot)
+
+	local function isCurrent(): boolean
+		return session == ownSession and bot.Model.Parent ~= nil and isAlive(bot.Humanoid)
+	end
+	runBot(bot, isCurrent)
+
+	-- Died or fell out of the map: replace it while the match goes on.
+	if session == ownSession then
+		local index = table.find(bots, bot)
+		if index then
+			table.remove(bots, index)
+		end
+		bot.Model:Destroy()
+		task.wait(Players.RespawnTime)
+		if session == ownSession then
+			spawnBot(role, number, ownSession)
+		end
+	end
+end
+
+-- Removes every bot.
+function BotService.Clear()
+	session = {}
+	for _, bot in bots do
+		bot.Model:Destroy()
+	end
+	table.clear(bots)
+end
+
+-- Replaces the bots. Someone has to chase: if the developer is a survivor, the first bot is the
+-- monster. Needs a loaded map.
+function BotService.Spawn(count: number, developerRole: Role)
+	BotService.Clear()
+	local ownSession = session
+	for number = 1, count do
+		local role: Role = if developerRole == "Survivor" and number == 1 then "Monster" else "Survivor"
+		task.spawn(spawnBot, role, number, ownSession)
+	end
+end
+
+return BotService

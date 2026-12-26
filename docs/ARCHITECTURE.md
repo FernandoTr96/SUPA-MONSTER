@@ -54,6 +54,12 @@ Rooms, codes and seats are stored in MemoryStore and always expire. A seat is cl
 ### Match state is replicated attributes
 `MatchService` is the only writer of `ReplicatedStorage.MatchState`. Clients read it and send requests through `MatchRemotes`. Dependencies go `MatchService`, `MatchmakingService`, `RoomRegistryService`, never back.
 
+### Roles
+`RoleService` writes the `Role` attribute on the Player. The simulation picks that role's values from `RoleConfig` each step, so there is one movement code for both roles. The role changes only together with a respawn. The monster shares the players' collision group: characters pass through each other, and touching will be decided on the server in phase 3.
+
+### Developer test matches
+Only the account that owns the game can use them, or anyone in Studio. `DevService` decides that on the server; the DEV TEST spot is built by the developer's own client. A test match is a normal room with a `Dev` setup: it skips the wait and first vote, is never listed, and has bots. Bots do not run the movement simulation, so they are for testing features, not balance.
+
 ### The lobby and maps are far from the saved scene
 The lobby loads at (-5000, 0, 0) and match maps at (5000, 0, 0), so neither the scene saved in the place nor each other can be seen. `LobbyService` turns off every other `SpawnLocation`. Both can be built in Studio, in `ServerStorage.Lobby` and `ServerStorage.Maps`; the headers of `LobbyService` and `MapService` say what they need. While a match is open, `MapService` brings any living character outside the map to its spawn, so the start, late arrivals and respawns share one path.
 

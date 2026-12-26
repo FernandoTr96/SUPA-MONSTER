@@ -2,7 +2,7 @@
 
 First-person multiplayer horror, chase and survival game for Roblox. Survivors, who are monkey-like characters, try to outlast a monster played by another player.
 
-**Status:** phase 2, multiplayer and roles, in progress. The lobby and match loop are built and not yet tested in Studio; roles come next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status:** phase 2, multiplayer and roles, in progress. The lobby, match loop, roles and developer test matches are built; testing is under way. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Requirements
 

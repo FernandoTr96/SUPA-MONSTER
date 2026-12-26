@@ -66,6 +66,7 @@ local started = false
 local menuOpen = false
 local leaveState: LeaveState = "Idle"
 local leaveTimer: thread? = nil
+local menuChangedCallback: ((boolean) -> ())? = nil
 
 local function addVerticalList(parent: GuiObject, gap: number)
 	local layout = Instance.new("UIListLayout")
@@ -208,6 +209,9 @@ local function buildMenu(): MenuView
 end
 
 local function getMapName(mapId: string): string
+	if mapId == MatchConfig.TestMap.Id then
+		return MatchConfig.TestMap.DisplayName
+	end
 	for _, map in MatchConfig.Maps do
 		if map.Id == mapId then
 			return map.DisplayName
@@ -346,6 +350,9 @@ local function setUp()
 		renderMenu(menu)
 		menu.Gui.Enabled = shouldOpen
 		CursorController.SetMenuOpen(MENU_NAME, shouldOpen)
+		if menuChangedCallback then
+			menuChangedCallback(shouldOpen)
+		end
 		if shouldOpen then
 			selectClose()
 		end
@@ -422,6 +429,11 @@ local function setUp()
 
 	renderMenuButton(hud)
 	refresh() -- The player may join in the middle of any phase
+end
+
+-- Called when the match menu opens or closes. For DevToolsController.
+function MatchHudController.OnMenuChanged(callback: (boolean) -> ())
+	menuChangedCallback = callback
 end
 
 function MatchHudController.Start()

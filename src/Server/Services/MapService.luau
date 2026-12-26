@@ -1,5 +1,6 @@
 --!strict
--- Loads and removes the match map and places players in it. Used only by MatchService.
+-- Loads and removes the match map and places players in it. Used by MatchService; BotService
+-- only asks it for spawns.
 --
 -- How to add a real map, in Studio:
 --   1. Put a Model or Folder in ServerStorage.Maps, named after its Id in MatchConfig.Maps.
@@ -23,6 +24,10 @@ local MAPS_FOLDER_NAME = "Maps"
 local SPAWNS_FOLDER_NAME = "Spawns"
 local SPAWN_NAME = "Spawn"
 local LOADED_MAP_NAME = "LoadedMap"
+-- The movement test area saved in the place, and the ground it stands on.
+local TEST_AREA_NAME = "MovementTestArea"
+local TEST_GROUND_NAME = "Baseplate"
+local TEST_GROUND_MARGIN = 60 -- Of free ground around the area
 
 -- Center of the bottom of the map. Far from the scene saved in the place, but close enough to
 -- the origin for physics to stay precise.
@@ -71,6 +76,9 @@ local random = Random.new()
 local loadedMap: LoadedMap? = nil
 
 local function findMapInfo(mapId: string): MatchConfig.MapInfo?
+	if mapId == MatchConfig.TestMap.Id then
+		return MatchConfig.TestMap
+	end
 	for _, map in MatchConfig.Maps do
 		if map.Id == mapId then
 			return map
@@ -155,6 +163,9 @@ end
 local function cloneRealMap(mapId: string): Model?
 	local folder = ServerStorage:FindFirstChild(MAPS_FOLDER_NAME)
 	local template = folder and folder:FindFirstChild(mapId)
+	if not template and mapId == MatchConfig.TestMap.Id then
+		template = workspace:FindFirstChild(TEST_AREA_NAME)
+	end
 	if not template then
 		return nil
 	end
@@ -180,6 +191,24 @@ local function cloneRealMap(mapId: string): Model?
 		end
 	end
 	return model
+end
+
+-- The test area is not a full map: it stands on the place's baseplate, which is not copied.
+local function addTestGround(model: Model, color: Color3)
+	local boxCFrame, size = model:GetBoundingBox()
+	local center = boxCFrame.Position
+	local groundTop = center.Y - size.Y / 2
+	local baseplate = workspace:FindFirstChild(TEST_GROUND_NAME)
+	if baseplate and baseplate:IsA("BasePart") then
+		groundTop = baseplate.Position.Y + baseplate.Size.Y / 2
+	end
+	makePart(
+		"Ground",
+		Vector3.new(size.X + 2 * TEST_GROUND_MARGIN, PLACEHOLDER_THICKNESS, size.Z + 2 * TEST_GROUND_MARGIN),
+		CFrame.new(center.X, groundTop - PLACEHOLDER_THICKNESS / 2, center.Z),
+		color,
+		model
+	)
 end
 
 -- Keeps only the direction something faces on the ground, so nobody spawns tilted.
@@ -392,6 +421,9 @@ function MapService.Load(mapId: string)
 	local model = cloneRealMap(mapId) or buildPlaceholder(info.PlaceholderColor)
 	model.Name = LOADED_MAP_NAME
 	model.WorldPivot = CFrame.identity -- Aligns the bounding box with the world axes
+	if mapId == MatchConfig.TestMap.Id and model:FindFirstChild(TEST_AREA_NAME) then
+		addTestGround(model, info.PlaceholderColor)
+	end
 	local boxCFrame, size = model:GetBoundingBox()
 	local center = MAP_POSITION + Vector3.yAxis * size.Y / 2
 	model:PivotTo(model:GetPivot() + (center - boxCFrame.Position))
@@ -425,6 +457,12 @@ function MapService.Open()
 		map.IsOpen = true
 		task.spawn(runPlacement, map)
 	end
+end
+
+-- A random spawn of the loaded map, for bots. nil without a map.
+function MapService.GetRandomSpawn(): CFrame?
+	local map = loadedMap
+	return if map then map.Spawns[random:NextInteger(1, #map.Spawns)] else nil
 end
 
 -- Starts sending the starting area to the players' devices, shortly before Unload takes them

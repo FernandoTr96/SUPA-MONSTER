@@ -17,6 +17,13 @@ for _, map in Maps do
 	table.freeze(map)
 end
 
+-- Only for developer test matches, never in the vote. Loads Workspace.MovementTestArea.
+local TestMap = table.freeze({
+	Id = "TestArea",
+	DisplayName = "Test area",
+	PlaceholderColor = Color3.fromRGB(80, 80, 80),
+}) :: any
+
 return table.freeze({
 	MinPlayers = 2, -- Players needed to start the waiting countdown
 	MaxPlayers = 12, -- Most players in one match, public or private
@@ -27,6 +34,7 @@ return table.freeze({
 	ResultsTime = 8,
 
 	Maps = table.freeze(Maps),
+	TestMap = TestMap :: MapInfo,
 
 	RoomCode = table.freeze({
 		Length = 6,
