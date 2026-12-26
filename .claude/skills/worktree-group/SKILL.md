@@ -11,7 +11,7 @@ Combine every worktree in `.trees/` into one new branch, then clean the worktree
 
 Requested branch name: $ARGUMENTS
 
-Follow these steps in order. Stop at the first step that fails, show the exact error line, and say what state the repo is in. Never use `--force`, `-D`, `reset --hard`, `clean`, `checkout -- .` or `stash drop`.
+Follow these steps in order. Stop at the first step that fails, show the exact error line, and say what state the repo is in. Never use `--force`, `-D`, `reset --hard`, `clean`, `checkout -- .` or `stash drop`. Delete folders only with `rmdir` in step 10.
 
 1. **Find the repo root.** Run `git rev-parse --show-toplevel`. Call the result `<root>`.
    The repo lives under OneDrive in a path with spaces: quote every path in every command.
@@ -53,8 +53,16 @@ Follow these steps in order. Stop at the first step that fails, show the exact e
    Then run `git worktree prune` and `git worktree list` to confirm.
    Skipped entries from step 2 stay as they are.
 
-10. **Report.** One short block:
+10. **Remove the `.trees` folder.** Only after the cleanup above succeeded. Use `rmdir`, which deletes only empty folders, so it can never delete work:
+    - For each worktree path from step 2 that still exists (git can unregister a worktree and empty its folder but fail to delete it), run `rmdir "<path>"`.
+    - Then run `rmdir "<root>/.trees"`.
+    - If `rmdir` says a folder is busy or permission is denied, something holds it open: tell Fernando to stop Rojo (`Stop-Process -Name rojo`) and close terminals and editors in that folder, then retry once.
+    - If `rmdir` says a folder is not empty, stop: keep it and list what is inside. Never delete its contents. This is expected when step 2 skipped a worktree, which lives inside `.trees`.
+    - Confirm with `ls "<root>"` that `.trees` is gone, or report why it stays.
+
+11. **Report.** One short block:
     - the group branch, and that it is checked out in `<root>`,
     - each merged branch with its commit, and the conflicts resolved (file and how),
     - removed worktrees and deleted branches, and anything skipped,
+    - whether `.trees` was removed, or what kept it,
     - next steps, none run without Fernando's OK: test in Studio with `rojo serve` from `<root>`, then merge `<name>` into `<base>`.
