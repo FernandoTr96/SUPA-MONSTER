@@ -279,6 +279,7 @@ Developer test matches and roles, not yet run in Studio:
 | D4 | Press **M** and choose **Be monster** | You respawn larger and dark. All bots become survivors and run from you |
 | D5 | As the monster, run, turn and climb. Press Q and V | Faster than a survivor, wider turns, slower climbing. No dash or slide, and no dash bar. No camera shake, and the feet do not sink or float. You are about 13 studs tall and see from head height |
 | D5b | As a survivor, let the monster bot come close, then get away from it | Breathing starts faint at about 90 studs, gets louder and faster as it approaches, and fades as you escape. The monster has no footsteps, and does not hear its own breathing |
+| D5c | Keep getting closer to the monster bot, then escape. Repeat as the monster | From about 45 studs a slow, steady heartbeat joins the breathing. Its rhythm stays the same and its volume rises. It stops when you escape. The monster never hears it |
 | D6 | Reset the character as the monster | Still the monster after respawn |
 | D7 | Add and remove bots, then **End match** | The number changes. Results show, then a vote (private) or the lobby (public) |
 | D8 | Back in the lobby, or in the next round without the tools | You are a survivor of normal size and there are no bots |

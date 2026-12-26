@@ -1,0 +1,133 @@
+--!strict
+-- The local survivor's heartbeat while a monster is close. Client-only and cosmetic. There is one
+-- heart however many monsters there are: the closest one sets the volume. Monsters do not hear it.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+
+local HeartbeatConfig = require(ReplicatedStorage.Shared.Config.HeartbeatConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+
+local ROOT_NAME = "HumanoidRootPart"
+
+type Hit = {
+	Sound: Sound,
+	Volume: number, -- Before fading
+	Age: number, -- Seconds since it started
+}
+
+local HeartbeatController = {}
+
+local started = false
+local sinceBeat = math.huge
+local isSecondHitPending = false
+
+-- Not inside a part, so it has no direction: it is the player's own heart.
+local function createHit(name: string, pitch: number): Hit
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = HeartbeatConfig.SoundId
+	sound.PlaybackSpeed = pitch
+
+	local equalizer = Instance.new("EqualizerSoundEffect")
+	equalizer.LowGain = HeartbeatConfig.LowGain
+	equalizer.MidGain = HeartbeatConfig.MidGain
+	equalizer.HighGain = HeartbeatConfig.HighGain
+	equalizer.Parent = sound
+	sound.Parent = SoundService
+	return { Sound = sound, Volume = 0, Age = math.huge }
+end
+
+local function playHit(hit: Hit, volume: number)
+	hit.Volume = volume
+	hit.Age = 0
+	hit.Sound.Volume = volume
+	hit.Sound.TimePosition = 0
+	hit.Sound:Play()
+end
+
+local function fadeHit(hit: Hit, deltaTime: number)
+	hit.Age += deltaTime
+	if not hit.Sound.Playing then
+		return
+	end
+	local timeLeft = HeartbeatConfig.HitLength - hit.Age
+	hit.Sound.Volume = hit.Volume * math.clamp(timeLeft / HeartbeatConfig.FadeTime, 0, 1)
+	if timeLeft <= 0 then
+		hit.Sound:Stop()
+	end
+end
+
+local function isLivingSurvivor(): boolean
+	local player = Players.LocalPlayer
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0 and RoleConfig.GetRole(player) == "Survivor"
+end
+
+local function getMonsterDistance(): number
+	local camera = workspace.CurrentCamera
+	local nearest = math.huge
+	if not camera then
+		return nearest
+	end
+	for _, character in CollectionService:GetTagged(RoleConfig.MonsterTag) do
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local root = character:FindFirstChild(ROOT_NAME)
+		if
+			character:IsDescendantOf(workspace)
+			and humanoid
+			and humanoid.Health > 0
+			and root
+			and root:IsA("BasePart")
+		then
+			nearest = math.min(nearest, (root.Position - camera.CFrame.Position).Magnitude)
+		end
+	end
+	return nearest
+end
+
+-- 0 when there is no monster close enough.
+local function getVolume(): number
+	local distance = getMonsterDistance()
+	if distance >= HeartbeatConfig.StartDistance or not isLivingSurvivor() then
+		return 0
+	end
+	local range = HeartbeatConfig.StartDistance - HeartbeatConfig.FullDistance
+	local closeness = math.clamp((HeartbeatConfig.StartDistance - distance) / range, 0, 1)
+	return HeartbeatConfig.Volume * (HeartbeatConfig.EdgeVolume + (1 - HeartbeatConfig.EdgeVolume) * closeness)
+end
+
+function HeartbeatController.Start()
+	if started then
+		return
+	end
+	started = true
+	local firstHit = createHit("HeartbeatFirst", HeartbeatConfig.FirstHitPitch)
+	local secondHit = createHit("HeartbeatSecond", HeartbeatConfig.SecondHitPitch)
+
+	RunService.RenderStepped:Connect(function(deltaTime)
+		fadeHit(firstHit, deltaTime)
+		fadeHit(secondHit, deltaTime)
+
+		-- Keeps counting without a monster, so going in and out of range never doubles a beat.
+		sinceBeat += deltaTime
+		if isSecondHitPending and sinceBeat >= HeartbeatConfig.SecondHitDelay then
+			isSecondHitPending = false
+			playHit(secondHit, firstHit.Volume * HeartbeatConfig.SecondHitVolume)
+		end
+		if sinceBeat >= HeartbeatConfig.BeatInterval then
+			local volume = getVolume()
+			if volume > 0 then
+				sinceBeat = 0
+				isSecondHitPending = true
+				playHit(firstHit, volume)
+			end
+		end
+	end)
+end
+
+return HeartbeatController

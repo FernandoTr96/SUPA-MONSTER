@@ -19,6 +19,7 @@ local DashFootstepsController = require(script.Parent.Controllers.DashFootstepsC
 local DashJumpSoundController = require(script.Parent.Controllers.DashJumpSoundController)
 local DevToolsController = require(script.Parent.Controllers.DevToolsController)
 local FirstPersonArmsController = require(script.Parent.Controllers.FirstPersonArmsController)
+local HeartbeatController = require(script.Parent.Controllers.HeartbeatController)
 local LobbyMenuController = require(script.Parent.Controllers.LobbyMenuController)
 local MapVoteController = require(script.Parent.Controllers.MapVoteController)
 local MatchHudController = require(script.Parent.Controllers.MatchHudController)
@@ -41,6 +42,7 @@ DashSpeedLinesController.Start()
 DashFootstepsController.Start()
 DashJumpSoundController.Start()
 MonsterBreathController.Start()
+HeartbeatController.Start()
 -- Throwaway phase 1 spike: on-screen DASH button. Touch devices only.
 if UserInputService.TouchEnabled then
 	TouchInputSpikeController.Start()
