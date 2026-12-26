@@ -16,14 +16,13 @@ local CharacterSoundMuter = require(script.Parent.Parent.Utility.CharacterSoundM
 local MUTE_REASON = "MonsterSteps"
 local FOOTSTEPS_NAME = "Running" -- Footsteps, set by RbxCharacterSounds
 local ROOT_NAME = "HumanoidRootPart"
--- One per foot. A new step restarts the older one, so long rumbles never pile up.
-local FEET = 2
 local GROUND_TOLERANCE = 1.5 -- Studs under the feet that still count as standing
 
 type Steps = {
 	Root: BasePart,
-	Feet: { { Sound } }, -- For each foot, one sound per layer
-	NextFoot: number,
+	Sounds: { Sound }, -- One per layer
+	Volume: number, -- Of the last step
+	SinceStep: number, -- Seconds since the last step
 	Distance: number, -- Since the last step
 	AirTime: number,
 }
@@ -52,27 +51,42 @@ local function createSound(layer: typeof(MonsterStepConfig.Layers[1]), root: Bas
 end
 
 local function createSteps(root: BasePart): Steps
-	local feet = {}
-	for foot = 1, FEET do
-		local sounds = {}
-		for _, layer in MonsterStepConfig.Layers do
-			table.insert(sounds, createSound(layer, root))
-		end
-		feet[foot] = sounds
+	local sounds = {}
+	for _, layer in MonsterStepConfig.Layers do
+		table.insert(sounds, createSound(layer, root))
 	end
-	return { Root = root, Feet = feet, NextFoot = 1, Distance = 0, AirTime = 0 }
+	return { Root = root, Sounds = sounds, Volume = 0, SinceStep = math.huge, Distance = 0, AirTime = 0 }
+end
+
+-- The source sounds are long, so each step is faded out and stopped here.
+local function fadeStep(steps: Steps, deltaTime: number)
+	steps.SinceStep += deltaTime
+	local timeLeft = MonsterStepConfig.StepLength - steps.SinceStep
+	local fade = math.clamp(timeLeft / MonsterStepConfig.FadeTime, 0, 1)
+	for index, sound in steps.Sounds do
+		if sound.Playing then
+			sound.Volume = MonsterStepConfig.Layers[index].Volume * steps.Volume * fade
+			if timeLeft <= 0 then
+				sound:Stop()
+			end
+		end
+	end
 end
 
 local function playStep(steps: Steps, volume: number)
+	if steps.SinceStep < MonsterStepConfig.MinInterval then
+		return
+	end
 	local pitch = 1 + random:NextNumber(-MonsterStepConfig.PitchVariation, MonsterStepConfig.PitchVariation)
-	for index, sound in steps.Feet[steps.NextFoot] do
+	for index, sound in steps.Sounds do
 		local layer = MonsterStepConfig.Layers[index]
 		sound.PlaybackSpeed = layer.PlaybackSpeed * pitch
 		sound.Volume = layer.Volume * volume
 		sound.TimePosition = 0
 		sound:Play()
 	end
-	steps.NextFoot = steps.NextFoot % FEET + 1
+	steps.Volume = volume
+	steps.SinceStep = 0
 	steps.Distance = 0
 end
 
@@ -88,6 +102,12 @@ local function isOnGround(character: Instance, humanoid: Humanoid, root: BasePar
 end
 
 local function updateMonster(character: Instance, deltaTime: number)
+	-- First, so a step also ends if the monster dies or jumps.
+	local current = stepsByCharacter[character]
+	if current then
+		fadeStep(current, deltaTime)
+	end
+
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild(ROOT_NAME)
 	if not humanoid or not root or not root:IsA("BasePart") or humanoid.Health <= 0 then
