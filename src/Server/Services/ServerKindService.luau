@@ -1,5 +1,8 @@
 --!strict
 -- Says what this server is for. Normal servers are the lobby; reserved servers run one match.
+-- Real teleports need the published game: with Studio.LocalMatch off, a Studio Test session has
+-- an empty PrivateServerId on every server (always "Lobby"), and Team Test has one on every
+-- server (always "Match").
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
