@@ -1,6 +1,7 @@
 --!strict
 -- The local survivor's heartbeat while a monster is close. Client-only and cosmetic. There is one
--- heart however many monsters there are: the closest one sets the volume. Monsters do not hear it.
+-- heart however many monsters there are: the closest one sets the volume. Monsters
+-- do not hear it. A monster that is face to face with the player does not count (EyeContact).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -10,6 +11,7 @@ local SoundService = game:GetService("SoundService")
 
 local HeartbeatConfig = require(ReplicatedStorage.Shared.Config.HeartbeatConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local EyeContact = require(script.Parent.Parent.Utility.EyeContact)
 
 local ROOT_NAME = "HumanoidRootPart"
 
@@ -83,6 +85,7 @@ local function getMonsterDistance(): number
 			and humanoid.Health > 0
 			and root
 			and root:IsA("BasePart")
+			and not EyeContact.HasWith(character, root)
 		then
 			nearest = math.min(nearest, (root.Position - camera.CFrame.Position).Magnitude)
 		end
@@ -117,7 +120,9 @@ function HeartbeatController.Start()
 		sinceBeat += deltaTime
 		if isSecondHitPending and sinceBeat >= HeartbeatConfig.SecondHitDelay then
 			isSecondHitPending = false
-			playHit(secondHit, firstHit.Volume * HeartbeatConfig.SecondHitVolume)
+			if getVolume() > 0 then
+				playHit(secondHit, firstHit.Volume * HeartbeatConfig.SecondHitVolume)
+			end
 		end
 		if sinceBeat >= HeartbeatConfig.BeatInterval then
 			local volume = getVolume()

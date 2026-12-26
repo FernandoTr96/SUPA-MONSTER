@@ -1,7 +1,8 @@
 --!strict
 -- Breathing for every monster, player or bot, to build tension: it gets louder and faster as the
 -- monster comes closer. Client-only and cosmetic. Each client works it out from its own camera, so
--- every player hears their own danger. A monster does not hear itself.
+-- every player hears their own danger. A monster does not hear itself. Silent while the player and
+-- the monster are face to face (EyeContact).
 -- Roblox's own footsteps are silent on monsters. The server tags monster characters (RoleService).
 
 local CollectionService = game:GetService("CollectionService")
@@ -12,6 +13,7 @@ local RunService = game:GetService("RunService")
 local MonsterBreathConfig = require(ReplicatedStorage.Shared.Config.MonsterBreathConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local CharacterSoundMuter = require(script.Parent.Parent.Utility.CharacterSoundMuter)
+local EyeContact = require(script.Parent.Parent.Utility.EyeContact)
 
 local MUTE_REASON = "Monster"
 local FOOTSTEPS_NAME = "Running" -- Footsteps, set by RbxCharacterSounds
@@ -112,8 +114,9 @@ local function updateMonster(character: Instance, deltaTime: number)
 		breath = createBreath(root)
 		breaths[character] = breath
 	end
-	-- A dead monster fades to silence.
-	updateBreath(breath, if humanoid.Health > 0 then getCloseness(root) else 0, deltaTime)
+	-- Fades to silence when the monster is dead or face to face with the player.
+	local isHeard = humanoid.Health > 0 and not EyeContact.HasWith(character, root)
+	updateBreath(breath, if isHeard then getCloseness(root) else 0, deltaTime)
 end
 
 function MonsterBreathController.Start()
