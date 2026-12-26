@@ -18,6 +18,9 @@ local DashSpeedLinesController = require(script.Parent.Controllers.DashSpeedLine
 local DashFootstepsController = require(script.Parent.Controllers.DashFootstepsController)
 local DashJumpSoundController = require(script.Parent.Controllers.DashJumpSoundController)
 local FirstPersonArmsController = require(script.Parent.Controllers.FirstPersonArmsController)
+local LobbyMenuController = require(script.Parent.Controllers.LobbyMenuController)
+local MapVoteController = require(script.Parent.Controllers.MapVoteController)
+local MatchHudController = require(script.Parent.Controllers.MatchHudController)
 local SlideCameraController = require(script.Parent.Controllers.SlideCameraController)
 local SlideSoundController = require(script.Parent.Controllers.SlideSoundController)
 local SpeedFovController = require(script.Parent.Controllers.SpeedFovController)
@@ -38,5 +41,10 @@ DashJumpSoundController.Start()
 if UserInputService.TouchEnabled then
 	TouchInputSpikeController.Start()
 end
+
+-- Last: these can wait for the server's remotes and match state.
+LobbyMenuController.Start()
+MapVoteController.Start()
+MatchHudController.Start()
 
 print(string.format("[%s] Client started (v%s)", GameConfig.Name, GameConfig.Version))

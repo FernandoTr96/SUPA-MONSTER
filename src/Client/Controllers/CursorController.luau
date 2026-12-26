@@ -19,6 +19,8 @@ local RENDER_PRIORITY = Enum.RenderPriority.Camera.Value + 1
 local CursorController = {}
 
 local started = false
+-- Names of the menus that are open and need the cursor.
+local openMenus: { [string]: boolean } = {}
 
 local function isFirstPerson(): boolean
 	local camera = Workspace.CurrentCamera
@@ -30,11 +32,19 @@ local function isFirstPerson(): boolean
 end
 
 local function update()
-	local shouldShow = GuiService.MenuIsOpen or not isFirstPerson()
+	local shouldShow = GuiService.MenuIsOpen or next(openMenus) ~= nil or not isFirstPerson()
 	-- Write only on change, so other code can read the property without it flickering.
 	if UserInputService.MouseIconEnabled ~= shouldShow then
 		UserInputService.MouseIconEnabled = shouldShow
 	end
+end
+
+-- Menus call this when they open and close, each with its own name, so closing one does not hide
+-- the cursor another still needs.
+-- INCOMPLETE: it shows the cursor but does not free the mouse from the first-person lock yet.
+-- That is part of feature/lobby-menu.
+function CursorController.SetMenuOpen(name: string, isOpen: boolean)
+	openMenus[name] = if isOpen then true else nil
 end
 
 function CursorController.Start()
