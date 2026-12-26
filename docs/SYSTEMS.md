@@ -30,6 +30,7 @@
 | LobbyMenuInputBlocker | `src/Client/Controllers/LobbyMenuInputBlocker.luau` | Keeps the character still while the private room panel is open |
 | MapVoteController | `src/Client/Controllers/MapVoteController.luau` | Map vote screen with live counts |
 | MatchHudController | `src/Client/Controllers/MatchHudController.luau` | Phase, time, room code and the match menu with Leave (M, D-pad up or on-screen button) |
+| MonsterStepsController | `src/Client/Controllers/MonsterStepsController.luau` | Heavy footsteps for every monster, player or bot. Values in `MonsterStepConfig` |
 | DevToolsController | `src/Client/Controllers/DevToolsController.luau` | For developers only: the DEV TEST spot, its panel, and the tools next to the match menu |
 | MatchUi | `src/Client/Controllers/MatchUi.luau` | UI building blocks for the three above |
 | Server entry point | `src/Server/Main.server.luau` | Starts the server; warns if the server size is outside 12 to 30 |

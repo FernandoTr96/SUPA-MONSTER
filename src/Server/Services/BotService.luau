@@ -3,6 +3,7 @@
 -- monster that chases the nearest survivor. They only walk, run and jump along Roblox's paths, not
 -- through the movement simulation, so they do not climb, dash or slide like a player.
 
+local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,9 +28,11 @@ local Config = DevConfig.Bot
 local IDLE_ANIMATION = "rbxassetid://507766388"
 local RUN_ANIMATION = "rbxassetid://507767714"
 local MIN_RUN_SPEED = 1
+-- Speed at which the run animation of a normal body matches the ground.
+local RUN_ANIMATION_SPEED = 16
 local SURVIVOR_COLOR = Color3.fromRGB(150, 118, 84)
 local MAX_FLEE_TURN = math.rad(60) -- Random turn while fleeing, so bots do not all run one way
-local SPAWN_LIFT = 4
+local SPAWN_LIFT = 1 -- Of the feet above the ground
 
 local BotService = {}
 
@@ -96,7 +99,7 @@ local function decide(bot: Bot): (Vector3?, boolean)
 	return position + getRandomDirection() * Config.WanderDistance, false
 end
 
-local function playAnimations(humanoid: Humanoid)
+local function playAnimations(humanoid: Humanoid, bodyScale: number)
 	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = humanoid
 	local function load(id: string): AnimationTrack
@@ -113,6 +116,9 @@ local function playAnimations(humanoid: Humanoid)
 			run:Play()
 		elseif speed <= MIN_RUN_SPEED and run.IsPlaying then
 			run:Stop()
+		end
+		if run.IsPlaying then
+			run:AdjustSpeed(speed / (RUN_ANIMATION_SPEED * bodyScale)) -- Long legs move slower
 		end
 	end)
 end
@@ -153,14 +159,19 @@ local function createBot(role: Role, number: number): Bot?
 			descendant.CollisionGroup = MovementConfig.Collision.PlayerGroup
 		end
 	end
+	if role == "Monster" then
+		RoleService.FinishMonsterBody(model, humanoid)
+		CollectionService:AddTag(model, RoleConfig.MonsterTag)
+	end
 	return { Model = model, Humanoid = humanoid, Root = root, Role = role }
 end
 
 -- Walks a path until it ends, the bot gets stuck or it is time to decide again. Yields.
 local function follow(bot: Bot, destination: Vector3, isCurrent: () -> boolean)
+	local agent = if bot.Role == "Monster" then Config.Agent.Monster else Config.Agent.Survivor
 	local path = PathfindingService:CreatePath({
-		AgentRadius = Config.AgentRadius,
-		AgentHeight = Config.AgentHeight,
+		AgentRadius = agent.Radius,
+		AgentHeight = agent.Height,
 		AgentCanJump = true,
 	})
 	local ok = pcall(function()
@@ -233,9 +244,10 @@ local function spawnBot(role: Role, number: number, ownSession: any)
 		bot.Model:Destroy()
 		return
 	end
-	bot.Model:PivotTo(ground + Vector3.yAxis * SPAWN_LIFT)
+	local height = bot.Root.Size.Y / 2 + bot.Humanoid.HipHeight + SPAWN_LIFT
+	bot.Model:PivotTo(ground + Vector3.yAxis * height)
 	bot.Model.Parent = workspace
-	playAnimations(bot.Humanoid)
+	playAnimations(bot.Humanoid, if role == "Monster" then RoleConfig.MonsterBody.HeightScale else 1)
 	table.insert(bots, bot)
 
 	local function isCurrent(): boolean

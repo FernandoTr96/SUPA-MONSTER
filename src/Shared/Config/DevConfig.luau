@@ -30,7 +30,10 @@ return table.freeze({
 		ArriveDistance = 5, -- Close enough to a point of the path to go for the next one
 		StuckTime = 1.5, -- Seconds without getting closer before it looks for another way
 		JumpHeight = 10,
-		AgentRadius = 2.5,
-		AgentHeight = 6,
+		-- Room each bot needs on its path. The monster does not fit where a survivor does.
+		Agent = table.freeze({
+			Survivor = table.freeze({ Radius = 2.5, Height = 6 }),
+			Monster = table.freeze({ Radius = 4.5, Height = 14 }),
+		}),
 	}),
 })

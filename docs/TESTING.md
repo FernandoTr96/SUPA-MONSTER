@@ -277,7 +277,8 @@ Developer test matches and roles, not yet run in Studio:
 | D2 | Start with Test area, survivor and 3 bots | You go straight to the movement test area, standing on solid ground. One large dark bot chases you, two wander and run from it |
 | D3 | Let the monster bot reach you | Nothing happens: captures come in phase 3 |
 | D4 | Press **M** and choose **Be monster** | You respawn larger and dark. All bots become survivors and run from you |
-| D5 | As the monster, run, turn and climb. Press Q and V | Faster than a survivor, wider turns, slower climbing. No dash or slide, and no dash bar. No camera shake, and the feet do not sink or float |
+| D5 | As the monster, run, turn and climb. Press Q and V | Faster than a survivor, wider turns, slower climbing. No dash or slide, and no dash bar. No camera shake, and the feet do not sink or float. You are about 13 studs tall and see from head height |
+| D5b | Listen to the monster walk, sprint and land, as the monster and as a survivor near and far | Deep, heavy steps in place of the normal ones, louder when it sprints or lands, heard from far away |
 | D6 | Reset the character as the monster | Still the monster after respawn |
 | D7 | Add and remove bots, then **End match** | The number changes. Results show, then a vote (private) or the lobby (public) |
 | D8 | Back in the lobby, or in the next round without the tools | You are a survivor of normal size and there are no bots |
