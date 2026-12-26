@@ -89,6 +89,20 @@ To check which branch Studio has, search the Explorer for a file that only exist
 | `src/Shared` | `ReplicatedStorage.Shared` | Code and settings used by both sides |
 | `src/Server` | `ServerScriptService.Server` | Authoritative game logic |
 | `src/Client` | `StarterPlayer.StarterPlayerScripts.Client` | Controls, camera, UI, local effects |
+| `assets/audio` | Not synced; uploaded by hand | Original sound files |
+| `tools` | Not synced | Scripts that generate assets |
+
+## Uploading the slide drag sound
+
+Rojo does not upload audio. Until this is done, slides keep the normal footsteps and Output shows a warning.
+
+1. In Studio, open the SUPA MONSTER place and the **Asset Manager**. Press **Import** and choose `assets/audio/slide-drag.wav`.
+2. Wait until the import finishes and the audio passes moderation.
+3. Give the SUPA MONSTER experience permission to use the audio, in the asset's permissions.
+4. Copy the asset id and paste it into `SoundId` in `src/Shared/Config/SlideSoundConfig.luau`, as `"rbxassetid://<id>"`.
+5. Run tests S1 to S11 in [docs/TESTING.md](docs/TESTING.md).
+
+To change the sound, edit the values at the top of `tools/generate_slide_drag.py`, run `python tools/generate_slide_drag.py` (Python 3, no packages) and upload the new file. It gets a new id.
 
 ## Documentation
 

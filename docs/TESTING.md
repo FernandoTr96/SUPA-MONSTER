@@ -123,6 +123,30 @@ Not yet run in Studio. Values: `MovementConfig.Dash` (`Cooldown` 0.8 s, was 1.2 
 | D9 | Same with **Ctrl+Shift+F6** open | Prediction success rate stays high during jump-dashes |
 | D10 | Repeat A7 and A21 | Each dash, on the ground or in the air, plays the dash pose once |
 
+### Dash speed effect
+
+Not yet run in Studio. Values: `ScreenEffectsConfig.DashSpeedLines` and `ScreenEffectsConfig.DashFovKick`.
+
+| # | Test | Expected result |
+|---|---|---|
+| E1 | Run and press **Q** | Pale streaks appear around the edges of the screen, shoot outward and fade in about 0.4 s; the view widens for a moment, then settles back to the speed-based field of view |
+| E2 | Jump and press **Q** in the air | Same effect for the jump-dash |
+| E3 | Press **Q** during the cooldown, while climbing, and a second time in the same jump | No effect when no dash happens |
+| E4 | Dash ten times in a row | Each dash plays the effect once; the streaks are laid out differently each time; the center of the view stays clear |
+| E5 | With incoming replication lag of 0.2 s (see test 26), dash and jump-dash repeatedly | Exactly one effect per dash; never doubled by corrections |
+| E6 | Reset the character, including in the middle of a dash, then dash again | No effect on respawn; the next dash plays it normally |
+| E7 | Resize the Studio window, or test a phone size in the Device emulator, and dash | The streaks reach the edges and corners at every screen size |
+| E8 | Set `DashSpeedLines.Enabled` and `DashFovKick.Enabled` to `false`, press **Play** and dash | No streaks and no kick; the speed-based field of view still works; no errors |
+| E9 | Run and press **Q** on the ground | No footsteps during the burst; they come back right after it, while running on |
+| E10 | Dash ten times in a row while running | Footsteps never stay silent after a dash and never come back louder or quieter than before |
+| E11 | **Local Server** test with 2 players: one dashes near the other | The other player hears no footsteps from the dashing character during the burst |
+| E12 | Reset the character in the middle of a dash, then run | Footsteps play normally after respawn |
+| E13 | Jump with **Space** several times, then press **Q** on the ground, then jump and press **Q** in the air | Jumps are silent; each dash plays the jump sound once, the jump-dash included |
+| E13b | Press **Q**, then jump right away | The dash plays the jump sound; the jump right after it stays silent |
+| E14 | Press **Q** during the cooldown, while climbing, and a second time in the same jump | No jump sound when no dash happens |
+| E15 | With incoming replication lag of 0.2 s, dash repeatedly; then reset the character | One jump sound per dash, never doubled; nothing plays on respawn |
+| E16 | **Local Server** test with 2 players: one dashes near the other | The other player hears the jump sound from the dashing character |
+
 ### Backward wall jump
 
 Not yet run in Studio. The faster climb (`Climb.Speed` 20) and higher jump from tests 27 to 46 were not tuned together with the wall jump: check that `WallJump.UpSpeed` 50 still feels right.
@@ -142,6 +166,24 @@ Not yet run in Studio. The faster climb (`Climb.Speed` 20) and higher jump from 
 | W11 | Repeat W1 with a gamepad, using **A** | Same result |
 | W12 | While climbing, keep **Space** held and switch from **W** to **S** | The player jumps up and backward at once |
 | W13 | While climbing, keep **Space** held and switch from **W** to **A** or **D** | The player drops off the wall, with no backward jump |
+
+### Slide drag sound
+
+Not yet run in Studio. S1 to S9 need the uploaded sound in `SlideSoundConfig.SoundId` (steps in `README.md`).
+
+| # | Test | Expected result |
+|---|---|---|
+| S1 | Sprint and press **V**, then keep running | The sound of cloth dragged over the floor, slowing down, and no steps during the slide; right after it, steps return at their normal volume |
+| S2 | Slide and jump during the slide | The drag stops with a short fade when leaving the ground |
+| S3 | Slide into a wall | The drag stops with the slide; steps are normal afterwards |
+| S4 | Slide ten times in a row, as often as the cooldown allows | No drag sound gets stuck, slides do not all sound identical, and steps are still at normal volume |
+| S5 | Reset the character in the middle of a slide | The drag stops; after respawning, steps and slides sound normal |
+| S6 | Start a **Local Server** test with 2 players. Each slides near the other, then farther away | Each hears the other's drag instead of steps, and it fades with distance |
+| S7 | In the same test, one player leaves in the middle of a slide | The drag stops; no errors in the other player's Output |
+| S8 | Walk, sprint and dash with **Q** | Normal steps, no drag |
+| S9 | Repeat S1 with incoming replication lag of 0.2 s (see test 26) | One drag per slide, without cuts or repeats |
+| S10 | Set `SoundId` to `""`, press **Play** and slide | One warning in Output that the id is empty; steps still play during the slide |
+| S11 | Set `SoundId` to an id the experience cannot use, press **Play** and slide | A warning that the sound could not load; steps still play during the slide |
 
 ### Mouse cursor
 

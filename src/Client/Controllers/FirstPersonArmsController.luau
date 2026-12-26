@@ -17,6 +17,7 @@ local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local CameraSmoothingController = require(script.Parent.CameraSmoothingController)
 local SlideCameraController = require(script.Parent.SlideCameraController)
+local DashStartDetector = require(script.Parent.Parent.Utility.DashStartDetector)
 
 local RENDER_STEP_NAME = "FirstPersonArms"
 -- After the camera has moved this frame and CameraSmoothingController and SlideCameraController
@@ -29,10 +30,8 @@ local CLIMBING_ATTRIBUTE = "IsClimbing"
 local SLIDING_ATTRIBUTE = "IsSliding"
 local DASHING_ATTRIBUTE = "IsDashing"
 local DASH_DIRECTION_ATTRIBUTE = "DashDirection" -- World space, flat, unit length while dashing
-local DASH_COOLDOWN_LEFT_ATTRIBUTE = "DashCooldownLeft"
--- A new dash raises DashCooldownLeft from 0 to a full cooldown. Smaller rises, and rises too
--- soon after the last dash, come from prediction corrections and must not replay the reach.
-local DASH_DETECT_FRACTION = 0.5
+-- Dash starts are read from DashCooldownLeft by DashStartDetector, which ignores prediction
+-- corrections so the reach is never replayed.
 
 local RIGHT = 1
 local LEFT = -1
@@ -78,8 +77,7 @@ local sway = 0
 local lastYaw: number? = nil
 local wasGrounded = true
 local lastVerticalSpeed = 0
-local lastDashCooldownLeft: number? = nil
-local lastDashKickAt = -math.huge -- In animation clock time
+local dashDetector = DashStartDetector.new() -- Fed the animation clock
 -- An air dash sets no IsDashing or DashDirection: the pose is held until this clock time instead.
 local airDashPoseUntil = -math.huge
 
@@ -98,8 +96,7 @@ local function resetAnimation()
 	lastYaw = nil
 	wasGrounded = true
 	lastVerticalSpeed = 0
-	lastDashCooldownLeft = nil
-	lastDashKickAt = -math.huge
+	DashStartDetector.Reset(dashDetector)
 	airDashPoseUntil = -math.huge
 end
 
@@ -346,18 +343,11 @@ local function updateReactions(root: BasePart, grounded: boolean, deltaTime: num
 	lastVerticalSpeed = verticalSpeed
 
 	-- Dash: the cooldown jumps up when one starts.
-	local cooldownLeft = root:GetAttribute(DASH_COOLDOWN_LEFT_ATTRIBUTE)
-	if typeof(cooldownLeft) == "number" then
-		local threshold = MovementConfig.Dash.Cooldown * DASH_DETECT_FRACTION
-		local rose = lastDashCooldownLeft ~= nil and cooldownLeft > lastDashCooldownLeft + threshold
-		if rose and clock - lastDashKickAt > threshold then
-			dashKick = 1
-			lastDashKickAt = clock
-			if not grounded then
-				airDashPoseUntil = clock + Config.Dash.AirPoseTime
-			end
+	if DashStartDetector.Update(dashDetector, root, clock) then
+		dashKick = 1
+		if not grounded then
+			airDashPoseUntil = clock + Config.Dash.AirPoseTime
 		end
-		lastDashCooldownLeft = cooldownLeft
 	end
 	dashKick = approach(dashKick, 0, Config.Dash.RecoverRate, deltaTime)
 end
