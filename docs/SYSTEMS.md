@@ -24,7 +24,7 @@
 | RoomRegistryService | `src/Server/Services/RoomRegistryService.luau` | Rooms, codes, seats and the public match list in MemoryStore |
 | RoleService | `src/Server/Services/RoleService.luau` | Sets a player's role, respawns them and gives the monster its body |
 | SkinService | `src/Server/Services/SkinService.luau` | Gives survivors, players and bots, the monkey body in a random color. Writes the `FurColor` attribute on the Player |
-| FaceService | `src/Server/Services/FaceService.luau` | Changes each monkey's expression at random every few seconds. Writes the `Expression` attribute on the skin model |
+| FaceService | `src/Server/Services/FaceService.luau` | Changes each monkey's expression at random every few seconds, mostly to fear while a monster is close. Writes the `Expression` attribute on the skin model |
 | MonsterService | `src/Server/Services/MonsterService.luau` | Picks the monster at random when a match starts, replaces it if it leaves, and publishes who it is |
 | DevService | `src/Server/Services/DevService.luau` | Decides who is a developer and checks every request of the test tools |
 | BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases. Roblox pathfinding, no captures |

@@ -326,6 +326,7 @@ Survivor skin, not yet run in Studio:
 | K8 | **Local Server** with 3 players, watch one face for a minute | Every 3 to 8 seconds it changes smoothly between neutral, fear (wide eyes, open shivering mouth) and confusion (one brow up, crooked mouth) |
 | K9 | Watch the same player from two windows, and then several monkeys at once | Both windows show the same expression. The monkeys do not change at the same time |
 | K10 | **DEV TEST** with bots, one of them the monster. Reset the character | Survivor bots change faces too, the monster does not, and faces keep changing after a respawn |
+| K11 | **DEV TEST** as survivor with several bots, one of them the monster. Watch a survivor bot as the monster arrives, stays and leaves | From about 60 studs its face reacts at once, usually with fear, and stays afraid most of the time. Once the monster is beyond about 75 studs, faces go back to the normal mix |
 
 In the published game, with at least two accounts:
 

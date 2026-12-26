@@ -55,8 +55,18 @@ return table.freeze({
 
 	-- Seconds a face keeps an expression: a random time in this range.
 	HoldTime = NumberRange.new(3, 8),
-	-- Chance of each expression against the others. A change always picks a different one.
+	-- Chance of each expression against the others. Away from monsters, a change always picks a
+	-- different one.
 	Weights = { Neutral = 2, Fear = 2, Confused = 1 } :: { [Expression]: number },
+
+	-- With a monster close, even behind a wall. The face reacts as soon as one arrives, and the
+	-- same expression can come up again, so fear can last.
+	NearMonster = table.freeze({
+		StartDistance = 60, -- Studs. Close from here in
+		EndDistance = 75, -- Farther than StartDistance, so a face at the edge does not flicker
+		CheckInterval = 0.25, -- Seconds
+		Weights = { Neutral = 1, Fear = 8, Confused = 1 } :: { [Expression]: number },
+	}),
 
 	BlendRate = 12, -- Per second: higher changes the face faster
 	MaxDistance = 150, -- Studs from the camera. Farther faces do not move
