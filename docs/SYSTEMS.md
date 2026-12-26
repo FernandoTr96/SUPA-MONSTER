@@ -26,6 +26,7 @@
 | MonsterService | `src/Server/Services/MonsterService.luau` | Picks the monster at random when a match starts, replaces it if it leaves, and publishes who it is |
 | DevService | `src/Server/Services/DevService.luau` | Decides who is a developer and checks every request of the test tools |
 | BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases. Roblox pathfinding, no captures |
+| StillBotService | `src/Server/Services/StillBotService.luau` | One bot that stands still in test matches, to try things on |
 | MatchService | `src/Server/Services/MatchService.luau` | Runs waiting, vote, play and results. Validates votes. Writes MatchState, except for the monster |
 | MapService | `src/Server/Services/MapService.luau` | Loads one map, or an empty walled one, and places players and bots in it, the monster away from the survivors |
 | LobbyMenuController | `src/Client/Controllers/LobbyMenuController.luau` | Reacts to the lobby spots, sends lobby requests and shows their progress |

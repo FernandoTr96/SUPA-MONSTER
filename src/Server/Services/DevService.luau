@@ -16,6 +16,7 @@ local RequestGuard = require(script.Parent.Parent.Utility.RequestGuard)
 local MatchmakingService = require(script.Parent.MatchmakingService)
 local MatchService = require(script.Parent.MatchService)
 local MonsterService = require(script.Parent.MonsterService)
+local StillBotService = require(script.Parent.StillBotService)
 
 type DevSetup = DevConfig.DevSetup
 
@@ -125,6 +126,8 @@ local function onRequest(player: Player, action: unknown, ...: unknown)
 				applySetup(setup)
 			end
 		end
+	elseif action == "BringStillBot" then
+		StillBotService.BringTo(player)
 	elseif action == "EndMatch" then
 		MatchService.EndMatch()
 	end
@@ -153,9 +156,11 @@ function DevService.Start()
 		local copy = table.clone(setup)
 		activeSetup = copy
 		applySetup(copy)
+		StillBotService.Spawn()
 	end)
 	MatchService.OnMapClosing(function()
 		activeSetup = nil -- MatchService stops MonsterService
+		StillBotService.Clear()
 	end)
 
 	local guard = RequestGuard.new(REQUEST_INTERVAL)

@@ -302,6 +302,16 @@ Random monster, not yet run in Studio:
 | R10 | Walk around for a while, then press **Random monster** | The new monster appears far from where the survivors are now |
 | R11 | Reset the character as the monster, and as a survivor | It appears away from the other side again |
 
+Still bot, not yet run in Studio:
+
+| # | Test | Expected result |
+|---|---|---|
+| B1 | Start a **DEV TEST** match, also with 0 bots. Press **M** and **Bring still bot** | A monkey named **Still bot** stands about 8 studs in front of you, facing you, on the ground |
+| B2 | Walk around it, and bring it next to a wall and up on a block | It never walks. It does not end up inside the wall |
+| B3 | Have a bot as the monster | It ignores the still bot and chases the others |
+| B4 | In the server view, set the `Health` of `Workspace.StillBot.Humanoid` to 0 | It falls apart and comes back to the same place a few seconds later |
+| B5 | **End match** | The still bot is gone in the lobby and during the vote. In a private room it is back in the next round |
+
 Survivor skin, not yet run in Studio:
 
 | # | Test | Expected result |

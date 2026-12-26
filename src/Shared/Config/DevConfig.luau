@@ -25,6 +25,10 @@ return table.freeze({
 	-- It faces the middle of the room.
 	SpotOffset = Vector3.new(50, 0, 10),
 
+	StillBot = table.freeze({
+		BringDistance = 8, -- Studs in front of the developer
+	}),
+
 	Bot = table.freeze({
 		ThinkInterval = 0.4, -- Seconds between two decisions of a bot
 		FleeDistance = 70, -- A survivor bot runs from a monster this close
