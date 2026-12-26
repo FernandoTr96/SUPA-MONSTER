@@ -16,7 +16,7 @@ Fluid, responsive, fun, expressive, easy to learn and hard to master. More than 
 
 ## Monsters
 
-Each has its own look, sounds, animations, abilities, strengths, weaknesses and behavior. AI states: Idle, Patrol, Investigate, Chase, Attack, Search, Return.
+Each monster is played by a player, not by AI. Each has its own look, sounds, animations, abilities, strengths and weaknesses. The first monster is faster than a sprinting survivor on open ground but slower at turning and climbing, climbs walls, breaks obstacles instead of going around them, and grabs survivors in its hands, then kills them with a button press.
 
 ## Captures
 

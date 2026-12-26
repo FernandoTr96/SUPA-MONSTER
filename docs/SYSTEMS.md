@@ -50,4 +50,4 @@ These files are left over from the first dash, which used the movement library's
 
 Not created yet. Each is added in the phase that needs it:
 
-GameManager, PlayerService, MovementService, MonsterService, MonsterAIService, CombatService, CaptureService, RagdollService, AudioService, MapService, RoundService, DataService, InventoryService, ProgressionService, MissionService, CosmeticShopService, PurchaseService, AnalyticsService.
+GameManager, PlayerService, MovementService, MonsterService, CombatService, CaptureService, RagdollService, AudioService, MapService, RoundService, DataService, InventoryService, ProgressionService, MissionService, CosmeticShopService, PurchaseService, AnalyticsService.
