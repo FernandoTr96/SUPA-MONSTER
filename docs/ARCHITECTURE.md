@@ -29,7 +29,10 @@ The Character Controller Library (**Classic Movement** in Avatar Settings) handl
 
 Read movement state from the character's `ControllerManager`. The library does not keep `Humanoid.MoveDirection` or `Humanoid.FloorMaterial` up to date.
 
-Simulation state must be identical on client and server, or the client rolls back and the camera shakes. Timers count down by the step's `deltaTime` in attributes (`ClimbTimeLeft`, `WallJumpGraceLeft`, `WallJumpSteerLockLeft`, `DashCooldownLeft`, `JumpBufferLeft`, `AirTime`, `GroundedTime`); they never store a clock time. Values that depend on the previous step, such as the momentum target `MoveSpeed`, also live in attributes, never only in `Humanoid` properties. Other per-character state also lives in root part attributes (`IsClimbing`, `ClimbWallNormal`, `WallJumpsLeft`, `IsDashing`, `DashWasHeld`, `AirDashUsed`). Client controllers (`FirstPersonArmsController`, `DashCooldownController`, `DashSpeedLinesController`, `SpeedFovController`, `DashFootstepsController`, `DashJumpSoundController`) only read these attributes. Effects that mark the start of a move, such as the dash pose, the dash speed lines, the dash field of view kick and the jump sound of a dash or slide, are triggered on the client from these attributes (`DashStartDetector` for dashes, `IsSliding` for slides), never from inside the simulation, so rollbacks and resimulation never replay them.
+Simulation state must be identical on client and server, or the client rolls back and the camera shakes. Timers count down by the step's `deltaTime` in attributes (`ClimbTimeLeft`, `WallJumpGraceLeft`, `WallJumpSteerLockLeft`, `DashCooldownLeft`, `JumpBufferLeft`, `AirTime`, `GroundedTime`); they never store a clock time. Values that depend on the previous step, such as the momentum target `MoveSpeed`, also live in attributes, never only in `Humanoid` properties. Other per-character state is kept the same way (`IsClimbing`, `ClimbWallNormal`, `WallJumpsLeft`, `IsDashing`, `DashWasHeld`, `AirDashUsed`). Client controllers (`FirstPersonArmsController`, `DashCooldownController`, `DashSpeedLinesController`, `SpeedFovController`, `DashFootstepsController`, `DashJumpSoundController`) only read these attributes. Effects that mark the start of a move, such as the dash pose, the dash speed lines, the dash field of view kick and the jump sound of a dash or slide, are triggered on the client from these attributes (`DashStartDetector` for dashes, `IsSliding` for slides), never from inside the simulation, so rollbacks and resimulation never replay them.
+
+### Movement state lives on the Humanoid
+Those attributes are on the character's `Humanoid`, read and written only through `src/Shared/Simulation/MovementState.luau`. Roblox's `Animate` script keeps its own state on the `HumanoidRootPart`, and an instance holds at most 1024 bytes of attributes. Do not add movement state to the root part.
 
 ### Player gravity is per character
 `Workspace.Gravity` stays at its default, so monsters and props are not affected. In the air, `JumpControl` gives back part of it to the player, so the player feels `MovementConfig.Jump.RiseGravity` going up, `ApexGravity` near the top of the jump and `FallGravity` coming down, up to `MaxFallSpeed`. `JumpPhysics` works out the takeoff speed that peaks at `Jump.Height` under that curve, and `CharacterService` sets it as `StarterPlayer.CharacterJumpPower`.
@@ -40,8 +43,22 @@ The library starts ground jumps and takes the controllers' target speed from `Hu
 ### Collision groups
 Player characters are in `PlayerCharacters` and do not collide with each other, because bumping into another player, whom the client does not predict, causes corrections. Parts in `PlayerPassThrough` do not collide with players. Climbing rays use the player group, so they ignore the same parts. Monsters will need their own group in phase 2 or later.
 
+### One place, two kinds of server
+Normal servers are the lobby. Reserved servers run one match, public or private. Both use the same place and code; `ServerKindService` tells them apart by `game.PrivateServerId`, which only the server can trust. Studio never sets that id as a real server does, so one Studio server acts as the lobby and then the match (`LocalStudio`), and real teleports can only be tested in the published game.
+
+Teleports use `TeleportOptions.ReservedServerId`. `ReserveServer`, `ReserveServerAsync` and access codes are deprecated.
+
+### Rooms live in MemoryStore
+Rooms, codes and seats are stored in MemoryStore and always expire. A seat is claimed atomically before the teleport, and the match server renews its entry with a heartbeat, so a crashed server disappears by itself. The list of public matches is only a hint; the room entry is the truth. Nothing trusted travels in TeleportData, which clients can see.
+
+### Match state is replicated attributes
+`MatchService` is the only writer of `ReplicatedStorage.MatchState`. Clients read it and send requests through `MatchRemotes`. Dependencies go `MatchService`, `MatchmakingService`, `RoomRegistryService`, never back.
+
+### The lobby and maps are far from the saved scene
+The lobby loads at (-5000, 0, 0) and match maps at (5000, 0, 0), so neither the scene saved in the place nor each other can be seen. `LobbyService` turns off every other `SpawnLocation`. Both can be built in Studio, in `ServerStorage.Lobby` and `ServerStorage.Maps`; the headers of `LobbyService` and `MapService` say what they need. While a match is open, `MapService` brings any living character outside the map to its spawn, so the start, late arrivals and respawns share one path.
+
 ### First person only
-`StarterPlayer.CameraMode` is `LockFirstPerson`, set in `default.project.json`. `CursorController` hides the mouse cursor while the camera is in first person.
+`StarterPlayer.CameraMode` is `LockFirstPerson`, set in `default.project.json`. `CursorController` hides the mouse cursor while the camera is in first person. Menus call `CursorController.SetMenuOpen`; while one is open, an invisible `Modal` button frees the mouse. The private room panel blocks movement with its own client-only `InputContext`, never by changing the replicated `GameplayContext`.
 
 ### Order of camera render steps
 Three controllers run after Roblox's camera scripts, in this order: `CursorController` (`Camera + 1`) reads the camera before it is offset, `CameraSmoothingController` (`Camera + 2`) moves it, and `FirstPersonArmsController` (`Camera + 3`) draws the arms at its final position.

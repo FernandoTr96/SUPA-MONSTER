@@ -5,11 +5,33 @@
 | System | File | Responsibility |
 |---|---|---|
 | GameConfig | `src/Shared/Config/GameConfig.luau` | Game name, version and supported server size |
-| Server entry point | `src/Server/Main.server.luau` | Starts the server; warns if the server size is outside 8 to 12 |
+| LobbyConfig | `src/Shared/Config/LobbyConfig.luau` | Tunable lobby values: position, spots, simple room |
+| MatchConfig | `src/Shared/Config/MatchConfig.luau` | Tunable match values: players, times, maps, room codes, Studio overrides |
+| UiTheme | `src/Shared/Config/UiTheme.luau` | Colors, fonts and sizes shared by the menus and match HUD |
+| Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
+| MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map and room code as replicated attributes |
+| RequestGuard | `src/Server/Utility/RequestGuard.luau` | Rate limit and type checks for client requests |
+| ServerKindService | `src/Server/Services/ServerKindService.luau` | Says whether this server is a lobby, a match or a local Studio test |
+| LobbyService | `src/Server/Services/LobbyService.luau` | Loads the lobby, owns the spawns and the two spots, and checks that a player is at a spot |
+| MatchmakingService | `src/Server/Services/MatchmakingService.luau` | Answers lobby requests, tells MatchService about rooms and returns players to the lobby |
+| MatchmakingSearch | `src/Server/Services/MatchmakingSearch.luau` | Finds or creates a room and claims a seat |
+| MatchmakingTeleporter | `src/Server/Services/MatchmakingTeleporter.luau` | Teleports with limited retries |
+| MatchmakingHeartbeat | `src/Server/Services/MatchmakingHeartbeat.luau` | Publishes a match server's players and whether it takes more |
+| RoomRegistryService | `src/Server/Services/RoomRegistryService.luau` | Rooms, codes, seats and the public match list in MemoryStore |
+| MatchService | `src/Server/Services/MatchService.luau` | Runs waiting, vote, play and results. Validates votes. The only writer of MatchState |
+| MapService | `src/Server/Services/MapService.luau` | Loads one map, or an empty walled one, and places players in it |
+| LobbyMenuController | `src/Client/Controllers/LobbyMenuController.luau` | Reacts to the lobby spots, sends lobby requests and shows their progress |
+| LobbyMenuView | `src/Client/Controllers/LobbyMenuView.luau` | Builds the private room panel and the status message |
+| LobbyMenuInputBlocker | `src/Client/Controllers/LobbyMenuInputBlocker.luau` | Keeps the character still while the private room panel is open |
+| MapVoteController | `src/Client/Controllers/MapVoteController.luau` | Map vote screen with live counts |
+| MatchHudController | `src/Client/Controllers/MatchHudController.luau` | Phase, time, room code and the match menu with Leave (M, D-pad up or on-screen button) |
+| MatchUi | `src/Client/Controllers/MatchUi.luau` | UI building blocks for the two above |
+| Server entry point | `src/Server/Main.server.luau` | Starts the server; warns if the server size is outside 12 to 30 |
 | CharacterService | `src/Server/Services/CharacterService.luau` | Sets the jump takeoff speed and puts player characters in the `PlayerCharacters` collision group. Registers the `PlayerPassThrough` group for props players walk through |
 | MovementConfig | `src/Shared/Config/MovementConfig.luau` | Tunable movement values |
 | Simulation | `src/Shared/Simulation/init.luau` | Runs gameplay on client and server under Server Authority, and gives each player their input actions |
 | PlayerMovement | `src/Shared/Simulation/PlayerMovement.luau` | Player movement mechanics. Sprint (Left Shift, gamepad L3), dash (Q, gamepad Y) on the ground plus one jump-dash per jump in the air, slide (V or gamepad B while sprinting), wall climb (hold jump, slows as climbing time runs out), backward wall jump (while climbing, press jump again, or hold it and move back), acceleration, braking and air control. Calls Momentum, Slide, Steering, JumpControl and Dash |
+| MovementState | `src/Shared/Simulation/MovementState.luau` | Reads and writes the movement state, kept as attributes on the Humanoid |
 | Momentum | `src/Shared/Simulation/Momentum.luau` | Speed the controllers aim for. Keeps speed on landing and lets it bleed off, and steers in the air without braking. Writes `Humanoid.WalkSpeed` from the `MoveSpeed` attribute |
 | Steering | `src/Shared/Simulation/Steering.luau` | Sharp cornering on the ground: turns the velocity toward the pressed direction and keeps most of the speed. Sharp reversals brake through the ground controller |
 | Dash | `src/Shared/Simulation/Dash.luau` | Dash burst: about 0.2 s at 75 studs/s in the direction of movement, then back to sprint speed. Leaving the ground keeps the speed (dash jump). In the air, one jump-dash per jump: a single push with a short hop, given back on landing. Both share a 0.8 s cooldown. Writes `IsDashing`, `DashCooldownLeft` and `AirDashUsed` |
@@ -24,7 +46,7 @@
 | Slide drag audio | `assets/audio/slide-drag.wav`, `tools/generate_slide_drag.py` | Not used: slides play the dash sound. Earlier original slide sound and the script that makes it |
 | SpeedFovController | `src/Client/Controllers/SpeedFovController.luau` | Widens the field of view with horizontal speed so speed is felt in first person, plus a short kick when a dash starts (`ScreenEffectsConfig.DashFovKick`). The only writer of `FieldOfView`. Visual only |
 | CameraConfig | `src/Shared/Config/CameraConfig.luau` | Tunable camera and cursor values |
-| CursorController | `src/Client/Controllers/CursorController.luau` | Hides the mouse cursor in first person; shows it outside first person and while the Roblox menu is open |
+| CursorController | `src/Client/Controllers/CursorController.luau` | Hides the mouse cursor in first person; shows it outside first person, while the Roblox menu is open and while a game menu is open. Frees the mouse for game menus |
 | HudConfig | `src/Shared/Config/HudConfig.luau` | Tunable values for the on-screen HUD: dash indicator size, position and colors |
 | DashCooldownController | `src/Client/Controllers/DashCooldownController.luau` | Client-only, visual. Small bar at the bottom center that fills while the dash recharges and greys out in the air once the jump-dash is spent. Reads movement state and never writes it |
 | DashStartDetector | `src/Client/Utility/DashStartDetector.luau` | Client-only helper. Sees a new dash when `DashCooldownLeft` jumps up by more than half the cooldown, and ignores prediction corrections. Used by FirstPersonArmsController, SpeedFovController, DashSpeedLinesController and DashJumpSoundController |
@@ -52,4 +74,4 @@ These files are left over from the first dash, which used the movement library's
 
 Not created yet. Each is added in the phase that needs it:
 
-GameManager, PlayerService, MovementService, MonsterService, CombatService, CaptureService, RagdollService, AudioService, MapService, RoundService, DataService, InventoryService, ProgressionService, MissionService, CosmeticShopService, PurchaseService, AnalyticsService.
+PlayerService, MonsterService, CombatService, CaptureService, RagdollService, AudioService, DataService, InventoryService, ProgressionService, MissionService, CosmeticShopService, PurchaseService, AnalyticsService.

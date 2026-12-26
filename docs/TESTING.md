@@ -248,3 +248,34 @@ Setup:
 | T11 | Look at the two buttons on a small phone, a large phone and a tablet, in landscape and portrait | DASH is the same size as the jump button, in the same row, just left of it with a clear gap (they never touch); neither covers the center of the view or the thumbstick; rotating the device moves DASH with the jump button |
 
 Write down for each mode: does the client log the state change (T2), does the character dash (T2), and is there a rollback (T3). Client state changes plus a rollback mean the client-side binding is not sent to the server; then use the fallback: an `InputContext` built in edit mode under `ReplicatedStorage` with Touch bindings pointing at a button in `StarterGui` (as in Roblox's Input Action System guide), cloned under each Player by the server. Check then that the binding follows the button's copy in `PlayerGui`, not the `StarterGui` original.
+
+## Phase 2: lobby and matches
+
+Not yet run in Studio. In Studio, one player is enough to start and a match lasts 60 seconds (`MatchConfig.Studio`). Players now spawn in the lobby, so `Workspace.MovementTestArea` cannot be reached on foot. To run the phase 1 tests, copy it to `ServerStorage.Maps` in Studio, name the copy `Map1` and vote for Map 1.
+
+| # | Test | Expected result |
+|---|---|---|
+| L1 | Press **Play** | You spawn in a closed room with two signs. The test area is not visible, and you can move, dash and climb |
+| L2 | Walk to **PUBLIC MATCH** and press **E** | A short message at the top, then "Match starts in" 10 s |
+| L3 | Let the vote open and vote | The mouse is free. The map loads about 3 s after everyone has voted |
+| L4 | Reset the character during the match | You return to the map |
+| L5 | Let the 60 s run out | Results, then back in the lobby. The spots work again |
+| L6 | Walk to **PRIVATE ROOM**, press **E**, then **CREATE PRIVATE ROOM** | A room code appears. After the match, a new vote starts |
+| L7 | Press **M**, then **Leave** and confirm | Back in the lobby |
+| L8 | In the private panel, join with a code that does not exist | "No room has that code" |
+| L9 | With the private panel open, press W, Space and Q, then close it. Repeat with W held while it opens and closes | The character stays still, moves again after closing, and no key sticks. Note whether Output shows `Unknown action nil`: it points to `LobbyMenuInputBlocker`, whose actions exist only on the client |
+| L10 | Run, dash, slide and climb for a minute, and watch Output | No `Attribute total payload exceeds 1024 bytes`. Movement feels as before |
+| L11 | From the client command bar, far from the spots, run `game.ReplicatedStorage.MatchRemotes.RequestPublicMatch:FireServer()` | "You are too far away". No match starts |
+| L12 | Local Server with 3 players: tie the vote, leave during it, reset during play | Live counts, a random map among the tied ones, the vote of whoever left removed, a different spawn each |
+| L13 | Repeat L2, L6 and L7 with the Device Emulator and a gamepad | Prompts, panel and match menu work. Check that gamepad A does not jump while voting |
+
+In the published game, with at least two accounts:
+
+| # | Test | Expected result |
+|---|---|---|
+| P1 | Two players search for a public match at the same time | Both land in the same match |
+| P2 | One creates a private room and the other joins with the code | Both are in the same room |
+| P3 | A player with a seat loads in after the vote | They enter the map |
+| P4 | A public match ends | Everyone returns to a lobby |
+| P5 | Everyone leaves a private room, and one rejoins with the code within 2 minutes | The room is still there |
+| P6 | Text chat, and voice if it is on in the experience settings | Players in the lobby can talk |
