@@ -6,10 +6,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 
+-- Random: the monster is picked among all players and bots, as in a real match.
+export type RoleChoice = RoleConfig.Role | "Random"
+
 -- What a developer chose for a test match.
 export type DevSetup = {
 	OwnerId: number, -- User id of the developer who started it, the only one who controls it
-	Role: RoleConfig.Role,
+	Role: RoleChoice,
 	MapId: string,
 	BotCount: number,
 }

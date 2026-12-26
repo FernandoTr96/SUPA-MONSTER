@@ -1,5 +1,6 @@
 --!strict
--- Runs the match: waiting, map vote, timed play and results. The only writer of MatchState.
+-- Runs the match: waiting, map vote, timed play and results. Writes MatchState, except for
+-- the monster (MonsterService).
 --
 -- One thread runs the loop of the open room. Closing the room replaces `currentRoom`; the thread
 -- checks it after every yield and stops without writing anything more.
@@ -14,6 +15,7 @@ local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local RequestGuard = require(script.Parent.Parent.Utility.RequestGuard)
 local MapService = require(script.Parent.MapService)
 local MatchmakingService = require(script.Parent.MatchmakingService)
+local MonsterService = require(script.Parent.MonsterService)
 local RoomRegistryService = require(script.Parent.RoomRegistryService)
 
 type RoomInfo = RoomRegistryService.RoomInfo
@@ -221,6 +223,7 @@ local function closeMap()
 	if mapClosingCallback then
 		mapClosingCallback()
 	end
+	MonsterService.Stop()
 	MapService.Unload()
 end
 
@@ -252,6 +255,10 @@ local function runRoom(room: RoomInfo)
 		MapService.Load(mapId)
 		enterPhase("Playing", getPlayingTime(room))
 		MapService.Open()
+		-- In a test match, DevService decides how the monster is chosen.
+		if not room.Dev then
+			MonsterService.PickRandom(0)
+		end
 		local onMapOpened = mapOpenedCallback
 		if onMapOpened then
 			onMapOpened(room)

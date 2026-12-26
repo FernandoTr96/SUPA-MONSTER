@@ -239,6 +239,14 @@ local function getResultsDetail(timeLeft: number): string
 	return if hasTime then `Back to the lobby in {timeLeft} s` else "Returning to the lobby..."
 end
 
+local function getMonsterText(): string
+	if MatchState.IsLocalPlayerMonster() then
+		return "You are the monster"
+	end
+	local name = MatchState.GetMonsterName()
+	return if name ~= "" then `Monster: {name}` else ""
+end
+
 local function renderHud(view: HudView)
 	local phase = MatchState.GetPhase()
 	view.Gui.Enabled = phase ~= "Lobby"
@@ -255,6 +263,7 @@ local function renderHud(view: HudView)
 	elseif phase == "Playing" then
 		title = getMapName(MatchState.GetSelectedMap())
 		timeText = if hasTime then MatchUi.FormatTime(timeLeft) else ""
+		detail = getMonsterText()
 	elseif phase == "Results" then
 		title = "Match over"
 		detail = getResultsDetail(timeLeft)

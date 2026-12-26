@@ -123,6 +123,11 @@ local function playAnimations(humanoid: Humanoid, bodyScale: number)
 	end)
 end
 
+-- Above the bot's head, and in the announcement when it is the monster.
+function BotService.GetName(number: number): string
+	return `Bot {number}`
+end
+
 -- Yields. nil if Roblox could not build the character.
 local function createBot(role: Role, number: number): Bot?
 	local description = Instance.new("HumanoidDescription")
@@ -150,7 +155,7 @@ local function createBot(role: Role, number: number): Bot?
 		return nil
 	end
 	model.Name = `{role}Bot{number}`
-	humanoid.DisplayName = `{role} bot {number}`
+	humanoid.DisplayName = BotService.GetName(number)
 	humanoid.UseJumpPower = false
 	humanoid.JumpHeight = Config.JumpHeight
 	-- Same group as players: bumping into a bot would cause corrections on the player's screen.
@@ -278,13 +283,13 @@ function BotService.Clear()
 	table.clear(bots)
 end
 
--- Replaces the bots. Someone has to chase: if the developer is a survivor, the first bot is the
--- monster. Needs a loaded map.
-function BotService.Spawn(count: number, developerRole: Role)
+-- Replaces the bots. monsterNumber: which one is the monster, if any. Needs a loaded map. For
+-- MonsterService.
+function BotService.Spawn(count: number, monsterNumber: number?)
 	BotService.Clear()
 	local ownSession = session
 	for number = 1, count do
-		local role: Role = if developerRole == "Survivor" and number == 1 then "Monster" else "Survivor"
+		local role: Role = if number == monsterNumber then "Monster" else "Survivor"
 		task.spawn(spawnBot, role, number, ownSession)
 	end
 end

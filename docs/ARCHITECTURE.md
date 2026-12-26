@@ -52,10 +52,13 @@ Teleports use `TeleportOptions.ReservedServerId`. `ReserveServer`, `ReserveServe
 Rooms, codes and seats are stored in MemoryStore and always expire. A seat is claimed atomically before the teleport, and the match server renews its entry with a heartbeat, so a crashed server disappears by itself. The list of public matches is only a hint; the room entry is the truth. Nothing trusted travels in TeleportData, which clients can see.
 
 ### Match state is replicated attributes
-`MatchService` is the only writer of `ReplicatedStorage.MatchState`. Clients read it and send requests through `MatchRemotes`. Dependencies go `MatchService`, `MatchmakingService`, `RoomRegistryService`, never back.
+`MatchService` writes `ReplicatedStorage.MatchState`, except for the monster, which `MonsterService` writes. Clients read it and send requests through `MatchRemotes`. Dependencies go `MatchService`, `MatchmakingService`, `RoomRegistryService`, never back.
 
 ### Roles
 `RoleService` writes the `Role` attribute on the Player. The simulation picks that role's values from `RoleConfig` each step, so there is one movement code for both roles. The role changes only together with a respawn. The monster shares the players' collision group: characters pass through each other, and touching will be decided on the server in phase 3.
+
+### Who is the monster
+When a match opens its map, `MonsterService` picks one player at random, all with the same chance, and publishes the name. Clients announce it and keep it in the match HUD. If the monster leaves, another player is picked. With fewer than two candidates there is no monster. In test matches the bots are candidates too, or the developer fixes the role.
 
 ### Developer test matches
 Only the account that owns the game can use them, or anyone in Studio. `DevService` decides that on the server; the DEV TEST spot is built by the developer's own client. A test match is a normal room with a `Dev` setup: it skips the wait and first vote, is never listed, and has bots. Bots do not run the movement simulation, so they are for testing features, not balance.
