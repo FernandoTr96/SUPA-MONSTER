@@ -3,8 +3,8 @@
 -- Cosmetic and client-only. It reads the local character's movement and never writes to it,
 -- so it has no effect on the simulation or on what the server decides.
 --
--- Each frame it picks a hand target per arm by blending poses (idle, knuckle walk, air,
--- climb), adds short reactions (landing slam, dash reach, turn sway), then solves a two-bone
+-- Each frame it picks a hand target per arm by blending poses (idle, knuckle walk or sprint
+-- gallop, slide, air, climb, dash pose), adds short reactions (landing slam, dash reach, turn sway), then solves a two-bone
 -- arm from a fixed shoulder to that hand. All values live in FirstPersonArmsConfig.
 
 local Players = game:GetService("Players")
@@ -14,16 +14,21 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.FirstPersonArmsConfig)
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local CameraSmoothingController = require(script.Parent.CameraSmoothingController)
+local SlideCameraController = require(script.Parent.SlideCameraController)
 
 local RENDER_STEP_NAME = "FirstPersonArms"
--- After the camera has moved this frame and CameraSmoothingController (Camera + 2) has
--- offset it, so the arms do not trail behind the view.
+-- After the camera has moved this frame and CameraSmoothingController and SlideCameraController
+-- (Camera + 2) have offset it, so the arms do not trail behind the view.
 local RENDER_PRIORITY = Enum.RenderPriority.Camera.Value + 3
 local MODEL_NAME = "FirstPersonArms"
 
 -- Root part attributes written by PlayerMovement. Read only.
 local CLIMBING_ATTRIBUTE = "IsClimbing"
+local SLIDING_ATTRIBUTE = "IsSliding"
+local DASHING_ATTRIBUTE = "IsDashing"
+local DASH_DIRECTION_ATTRIBUTE = "DashDirection" -- World space, flat, unit length while dashing
 local DASH_COOLDOWN_LEFT_ATTRIBUTE = "DashCooldownLeft"
 -- A new dash raises DashCooldownLeft from 0 to a full cooldown. Smaller rises, and rises too
 -- soon after the last dash, come from prediction corrections and must not replay the reach.
@@ -32,7 +37,7 @@ local DASH_DETECT_FRACTION = 0.5
 local RIGHT = 1
 local LEFT = -1
 local SIDES = { RIGHT, LEFT }
-local LEFT_PHASE_OFFSET = 0.5 -- The arms move half a cycle apart
+local ALTERNATE_PHASE_OFFSET = 0.5 -- The arms move half a cycle apart
 
 local IK_REACH_MARGIN = 0.999 -- Keeps the arm a hair short of straight, so the elbow stays stable
 local MIN_LENGTH = 1e-3
@@ -62,6 +67,11 @@ local climbPhase = 0
 local moveWeight = 0
 local airWeight = 0
 local climbWeight = 0
+local slideWeight = 0
+local dashWeight = 0
+-- Dash direction in the arms' frame (X right, -Z forward). Kept after the dash ends, so the pose
+-- eases out the way it went in.
+local dashLocalDirection = -Vector3.zAxis
 local landingDip = 0
 local dashKick = 0
 local sway = 0
@@ -70,6 +80,8 @@ local wasGrounded = true
 local lastVerticalSpeed = 0
 local lastDashCooldownLeft: number? = nil
 local lastDashKickAt = -math.huge -- In animation clock time
+-- An air dash sets no IsDashing or DashDirection: the pose is held until this clock time instead.
+local airDashPoseUntil = -math.huge
 
 local function resetAnimation()
 	walkPhase = 0
@@ -77,6 +89,9 @@ local function resetAnimation()
 	moveWeight = 0
 	airWeight = 0
 	climbWeight = 0
+	slideWeight = 0
+	dashWeight = 0
+	dashLocalDirection = -Vector3.zAxis
 	landingDip = 0
 	dashKick = 0
 	sway = 0
@@ -85,6 +100,7 @@ local function resetAnimation()
 	lastVerticalSpeed = 0
 	lastDashCooldownLeft = nil
 	lastDashKickAt = -math.huge
+	airDashPoseUntil = -math.huge
 end
 
 -- Frame-rate independent exponential approach.
@@ -115,8 +131,8 @@ local function gait(phase: number, plantFraction: number): (number, number)
 	return 1 - smoothstep(swing), math.sin(math.pi * swing)
 end
 
-local function armPhase(phase: number, side: number): number
-	return if side == RIGHT then phase else (phase + LEFT_PHASE_OFFSET) % 1
+local function armPhase(phase: number, side: number, offset: number?): number
+	return if side == RIGHT then phase else (phase + (offset or ALTERNATE_PHASE_OFFSET)) % 1
 end
 
 local function makePart(name: string, size: Vector3, color: Color3): BasePart
@@ -195,7 +211,8 @@ end
 
 local function getWalkHand(side: number, sprintBlend: number): Vector3
 	local walk = Config.Walk
-	local progress, lift = gait(armPhase(walkPhase, side), walk.PlantFraction)
+	local offset = lerp(walk.PhaseOffset, walk.SprintPhaseOffset, sprintBlend)
+	local progress, lift = gait(armPhase(walkPhase, side, offset), walk.PlantFraction)
 	local reachZ = lerp(walk.ReachZ, walk.SprintReachZ, sprintBlend)
 	local liftHeight = lerp(walk.LiftHeight, walk.SprintLiftHeight, sprintBlend)
 	return Vector3.new(
@@ -209,6 +226,56 @@ local function getAirHand(side: number): Vector3
 	local air = Config.Air
 	local flail = math.sin((clock * air.FlailSpeed + armPhase(0, side)) * 2 * math.pi) * air.FlailAmplitude
 	return mirror(air.Hand, side) + Vector3.yAxis * flail
+end
+
+local function getSlideHand(side: number): Vector3
+	local slide = Config.Slide
+	if side == RIGHT then
+		return slide.RightHand
+	end
+	local shake = math.sin(clock * slide.DragShakeSpeed * 2 * math.pi) * slide.DragShakeAmplitude
+	return slide.LeftHand + Vector3.yAxis * shake
+end
+
+-- Blends the forward, backward and side poses by how much of the dash goes each way.
+local function getDashHand(side: number): Vector3
+	local dash = Config.Dash
+	local forward = math.max(-dashLocalDirection.Z, 0)
+	local backward = math.max(dashLocalDirection.Z, 0)
+	local right = math.max(dashLocalDirection.X, 0)
+	local left = math.max(-dashLocalDirection.X, 0)
+	local total = forward + backward + right + left
+	if total <= MIN_LENGTH then
+		return mirror(dash.Hand, side)
+	end
+
+	local rightPose = if side == RIGHT then dash.SideLeadHand else dash.SideTrailHand
+	local leftPose = mirror(if side == LEFT then dash.SideLeadHand else dash.SideTrailHand, LEFT)
+	local blended = mirror(dash.Hand, side) * forward
+		+ mirror(dash.BackHand, side) * backward
+		+ rightPose * right
+		+ leftPose * left
+	return blended / total
+end
+
+-- The dash direction in the arms' frame, which turns with the camera's yaw. A ground dash
+-- publishes its direction; an air dash does not, so the horizontal velocity stands in for it.
+local function updateDashDirection(root: BasePart, dashing: boolean, airDashing: boolean, yaw: number)
+	local direction: unknown = nil
+	if dashing then
+		direction = root:GetAttribute(DASH_DIRECTION_ATTRIBUTE)
+	elseif airDashing then
+		local velocity = root.AssemblyLinearVelocity
+		direction = Vector3.new(velocity.X, 0, velocity.Z)
+	end
+	if typeof(direction) ~= "Vector3" or direction.Magnitude <= MIN_LENGTH then
+		return
+	end
+	local localDirection = CFrame.fromOrientation(0, yaw, 0):VectorToObjectSpace(direction)
+	local flat = Vector3.new(localDirection.X, 0, localDirection.Z)
+	if flat.Magnitude > MIN_LENGTH then
+		dashLocalDirection = flat.Unit
+	end
 end
 
 local function getClimbHand(side: number): Vector3
@@ -286,6 +353,9 @@ local function updateReactions(root: BasePart, grounded: boolean, deltaTime: num
 		if rose and clock - lastDashKickAt > threshold then
 			dashKick = 1
 			lastDashKickAt = clock
+			if not grounded then
+				airDashPoseUntil = clock + Config.Dash.AirPoseTime
+			end
 		end
 		lastDashCooldownLeft = cooldownLeft
 	end
@@ -313,12 +383,16 @@ local function onRenderStep(deltaTime: number)
 		setVisible(camera, false)
 		return
 	end
-	-- Only in first person. The camera mode is locked, but cutscenes or a death camera may move it.
-	local head = character:FindFirstChild("Head") :: BasePart?
-	local focus = if head then head.Position else root.Position
-	-- Smoothing may hold the camera away from the head for a moment; that is still first person.
-	local cameraPosition = camera.CFrame.Position - CameraSmoothingController.GetOffset()
-	if (cameraPosition - focus).Magnitude > Config.FirstPersonMaxDistance then
+	-- Only in first person, following this character. The camera mode is locked, but cutscenes or
+	-- a death camera may move it. Compared with the camera's own focus, which the default camera
+	-- sets in the same frame, so fast running never makes the arms flicker; the same check and
+	-- limit as CursorController. The smoothing and slide offsets are this game's own and are
+	-- still first person.
+	local cameraPosition = camera.CFrame.Position
+		- CameraSmoothingController.GetOffset()
+		- SlideCameraController.GetOffset()
+	local zoomDistance = (cameraPosition - camera.Focus.Position).Magnitude
+	if camera.CameraSubject ~= humanoid or zoomDistance > CameraConfig.FirstPersonMaxDistance then
 		setVisible(camera, false)
 		return
 	end
@@ -329,36 +403,49 @@ local function onRenderStep(deltaTime: number)
 	local groundSpeed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	local grounded = isGrounded(character, humanoid)
 	local climbing = root:GetAttribute(CLIMBING_ATTRIBUTE) == true
+	local sliding = root:GetAttribute(SLIDING_ATTRIBUTE) == true
+	local dashing = root:GetAttribute(DASHING_ATTRIBUTE) == true
 	local sprintBlend = getSprintBlend(groundSpeed)
 
-	-- Advance the gaits by distance, so the hands keep pace with the ground.
-	if grounded then
+	-- Advance the gaits by distance, so the hands keep pace with the ground, up to a top rate.
+	if grounded and not sliding then
 		local stride = lerp(Config.Walk.StrideLength, Config.Walk.SprintStrideLength, sprintBlend)
-		walkPhase = (walkPhase + groundSpeed * deltaTime / stride) % 1
+		local cyclesPerSecond = math.min(groundSpeed / stride, Config.Walk.MaxCyclesPerSecond)
+		walkPhase = (walkPhase + cyclesPerSecond * deltaTime) % 1
 	end
 	if climbing then
 		climbPhase = (climbPhase + math.max(velocity.Y, 0) * deltaTime / Config.Climb.StrideLength) % 1
 	end
 
+	updateReactions(root, grounded, deltaTime)
+	local airDashing = not grounded and not climbing and clock < airDashPoseUntil
+	local dashPosing = dashing or airDashing
+
 	local moving = grounded and groundSpeed > Config.Walk.MinSpeed
 	moveWeight = approach(moveWeight, if moving then 1 else 0, Config.Walk.BlendRate, deltaTime)
 	airWeight = approach(airWeight, if not grounded and not climbing then 1 else 0, Config.Air.BlendRate, deltaTime)
 	climbWeight = approach(climbWeight, if climbing then 1 else 0, Config.Climb.BlendRate, deltaTime)
-
-	updateReactions(root, grounded, deltaTime)
+	slideWeight = approach(slideWeight, if sliding then 1 else 0, Config.Slide.BlendRate, deltaTime)
+	local dashRate = if dashPosing then Config.Dash.InRate else Config.Dash.OutRate
+	dashWeight = approach(dashWeight, if dashPosing then 1 else 0, dashRate, deltaTime)
 
 	local pitch, yaw = camera.CFrame:ToOrientation()
+	updateDashDirection(root, dashing, airDashing, yaw)
 	updateSway(yaw, deltaTime)
 	local base = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(pitch * Config.PitchFollow, yaw, 0)
 
-	local reaction = Vector3.new(sway, Config.Dash.Lift * dashKick - landingDip, -Config.Dash.Reach * dashKick)
+	local reaction = Vector3.new(sway, Config.Dash.Lift * dashKick - landingDip, 0)
+		+ dashLocalDirection * Config.Dash.Reach * dashKick
 	local cframes = table.create(#partList)
 	for _, arm in arms do
 		local side = arm.side
 		local target = getIdleHand(side)
 			:Lerp(getWalkHand(side, sprintBlend), moveWeight)
+			:Lerp(getSlideHand(side), slideWeight)
 			:Lerp(getAirHand(side), airWeight)
 			:Lerp(getClimbHand(side), climbWeight)
+			-- Last, so an air dash shows over the air pose.
+			:Lerp(getDashHand(side), dashWeight)
 			+ reaction
 
 		local shoulder = mirror(Config.Rig.Shoulder, side)

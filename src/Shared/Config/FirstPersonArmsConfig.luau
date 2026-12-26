@@ -11,10 +11,6 @@ return table.freeze({
 	-- lower lets the player look down to see the hands hit the ground, and up to lose them.
 	PitchFollow = 0.7,
 
-	-- The arms hide when the camera is farther than this from the head, e.g. a death camera
-	-- or a cutscene.
-	FirstPersonMaxDistance = 1.5,
-
 	Look = table.freeze({
 		Color = Color3.fromRGB(46, 36, 30), -- Dark fur
 		HandColor = Color3.fromRGB(70, 56, 48), -- Knuckles, a little lighter
@@ -42,21 +38,27 @@ return table.freeze({
 	}),
 
 	-- Knuckle walking. Each arm plants, pushes the ground backward, then swings forward.
-	-- The two arms are half a cycle apart.
+	-- Walking and sprinting are both a gallop, with both arms almost together; sprinting is
+	-- longer, wider and higher.
 	Walk = table.freeze({
 		-- Studs the character travels per full cycle (one step with each arm). The cycle is
-		-- tied to the distance traveled, so the arms keep pace with the ground at any speed.
-		StrideLength = 7,
-		SprintStrideLength = 9,
+		-- tied to the distance traveled, so the arms keep pace with the ground.
+		StrideLength = 11,
+		SprintStrideLength = 18,
+		-- Top cycle rate, so dashes, slides and slide jumps never make the arms frantic.
+		MaxCyclesPerSecond = 2.6,
+		-- Part of a cycle between the two arms: 0.5 alternates them, 0 moves them together.
+		PhaseOffset = 0.15,
+		SprintPhaseOffset = 0.15,
 		PlantFraction = 0.55, -- Part of the cycle each hand spends on the ground
 		HandX = 0.75,
 		SprintHandX = 0.85, -- Sprinting spreads the arms
 		GroundY = -1.3,
 		ReachZ = -2.0, -- Where the hand lands, in view at the bottom of the screen
-		SprintReachZ = -2.35,
+		SprintReachZ = -2.6,
 		PushZ = -0.7, -- Where the hand leaves the ground, below the view
 		LiftHeight = 0.55, -- Peak height of the swing above the ground
-		SprintLiftHeight = 0.8,
+		SprintLiftHeight = 1.0,
 		MinSpeed = 1.5, -- Below this ground speed the arms go back to idle
 		BlendRate = 10,
 	}),
@@ -67,6 +69,16 @@ return table.freeze({
 		FlailAmplitude = 0.12,
 		FlailSpeed = 3,
 		BlendRate = 8,
+	}),
+
+	-- Sliding: one hand drags on the ground beside the body, the other is thrown forward for
+	-- balance. Positions are per arm, not mirrored.
+	Slide = table.freeze({
+		RightHand = Vector3.new(0.8, -0.55, -1.75), -- Forward, for balance
+		LeftHand = Vector3.new(-1.15, -1.25, -1.45), -- Low at the side, dragging, at the edge of the view
+		DragShakeAmplitude = 0.035, -- The dragging hand judders against the ground
+		DragShakeSpeed = 17, -- Cycles per second
+		BlendRate = 16,
 	}),
 
 	-- Wall climbing: hands reach up the wall in turn and pull down.
@@ -89,10 +101,26 @@ return table.freeze({
 		RecoverRate = 7,
 	}),
 
-	-- Dash: both arms shoot forward for a moment.
+	-- Dash: the pose depends on the dash direction relative to the view, and diagonal dashes blend
+	-- the poses. It holds for the whole burst, or AirPoseTime for an air dash, with a sharp thrust
+	-- in the dash direction at the start.
 	Dash = table.freeze({
-		Reach = 0.7,
-		Lift = 0.25,
+		-- Forward: a pounce, both hands high and wide in the middle of the view, clawed forward.
+		Hand = Vector3.new(0.7, -0.35, -2.05), -- Right hand; the left is mirrored
+		-- Backward: a guard, both hands pulled up close in front of the face.
+		BackHand = Vector3.new(0.5, -0.2, -1.25), -- Right hand; the left is mirrored
+		-- Sideways, given for a dash to the right and mirrored for the left: the arm on the dash
+		-- side is flung out that way, and the other arm sweeps across the body after it.
+		SideLeadHand = Vector3.new(1.45, -0.75, -1.3),
+		SideTrailHand = Vector3.new(0.1, -0.45, -1.6),
+		InRate = 30, -- Snaps into the pose
+		OutRate = 9, -- Eases back out after the burst
+		-- An air dash has no burst, so its pose is held this long. Keep it below
+		-- MovementConfig.Dash.Cooldown.
+		AirPoseTime = 0.2,
+		-- The thrust at the start, on top of the pose, in the dash direction.
+		Reach = 0.5,
+		Lift = 0.15,
 		RecoverRate = 6,
 	}),
 

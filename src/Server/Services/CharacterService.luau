@@ -8,18 +8,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local JumpPhysics = require(ReplicatedStorage.Shared.Simulation.JumpPhysics)
 
 local DEFAULT_COLLISION_GROUP = "Default"
 
 local CharacterService = {}
 
 local descendantConnections: { [Player]: RBXScriptConnection } = {}
-
--- Takeoff speed that reaches Jump.Height under Jump.RiseGravity: v = sqrt(2 * g * h).
-local function getJumpPower(): number
-	local jump = MovementConfig.Jump
-	return math.sqrt(2 * jump.RiseGravity * jump.Height)
-end
 
 local function ensureCollisionGroup(name: string)
 	if not PhysicsService:IsCollisionGroupRegistered(name) then
@@ -79,7 +74,8 @@ end
 function CharacterService.Start()
 	-- New characters copy these. The movement library's Jumping ability starts from them.
 	StarterPlayer.CharacterUseJumpPower = true
-	StarterPlayer.CharacterJumpPower = getJumpPower()
+	-- Takeoff speed that peaks at Jump.Height under the player's gravity curve.
+	StarterPlayer.CharacterJumpPower = JumpPhysics.GetTakeoffSpeed()
 
 	setUpCollisionGroups()
 

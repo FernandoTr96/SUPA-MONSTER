@@ -21,14 +21,14 @@ A server size warning in test 3 means the experience's player limit is outside 8
 | 2 | Run forward and press **Q** | A short burst forward, then normal speed |
 | 3 | Move sideways and press **Q** | A burst sideways |
 | 4 | Stand still and press **Q** | A burst forward |
-| 5 | Press **Q** twice within a second | Only the first press dashes |
-| 6 | Jump and press **Q** in the air | No dash |
-| 7 | Run forward, then let go | Speed builds up and drops over about a quarter of a second |
-| 8 | Hold **Left Shift** while running | Speed rises from 18 to 28 |
+| 5 | Press **Q** twice within half a second | Only the first press dashes |
+| 6 | Jump and press **Q** in the air | A jump-dash: a push in the move direction with a short hop (see tests D3 to D6) |
+| 7 | Run forward, then let go | Speed builds up in about 0.12 seconds and drops in about 0.15 seconds |
+| 8 | Hold **Left Shift** while running | Speed rises from 28 to 40 |
 | 9 | Jump while sprinting and let go of the keys | The jump keeps its speed until landing |
 | 10 | Jump, then press the opposite direction in the air | Speed changes gradually, not at once |
-| 11 | Run at the 8 and 16 walls and hold **Space** | The player climbs and goes over the top |
-| 12 | Same at the 24 and 32 walls | Climbing runs out before the top and the player falls |
+| 11 | Run at the 8, 16 and 24 walls and hold **Space** | The player climbs and goes over the top |
+| 12 | Same at the 32 wall | Climbing slows down, runs out before the top and the player falls |
 | 13 | Tap **Space** next to a wall | A normal jump, no climb |
 | 14 | Run at the 5-stud vault and tap **Space** | The player clears it |
 
@@ -38,18 +38,110 @@ Tests 15 to 26 cover the smooth movement change. They have not been run yet.
 |---|---|---|
 | 15 | Walk, sprint and jump along the track for 30 seconds, watching the camera | No shaking or sudden jumps of the camera |
 | 16 | Same with **Ctrl+Shift+F6** open (Server Authority visualizer) | Prediction success rate stays high; it does not drop while dashing or climbing |
-| 17 | Count the lines crossed in 5 seconds of walking, then of sprinting | About 18 and 28 studs per second (4 to 5 lines walking, 7 sprinting) |
-| 18 | Jump in place | A slightly floaty jump of about 7.5 studs: the top of the jump lasts longer than before and the fall is a bit quicker than the rise |
-| 19 | Sprint and jump across the gaps | Longer jumps than before; the 26 gap may now be possible |
-| 20 | Walk off a high ledge | The fall is a bit slower than a normal Roblox fall, not moon-like |
+| 17 | Count the lines crossed in 5 seconds of walking, then of sprinting | About 28 and 40 studs per second (7 lines walking, 10 sprinting) |
+| 18 | Jump in place and hold **Space** | A jump of about 14 studs with a short hang at the top and a quicker fall |
+| 19 | Sprint and jump across the gaps | The 26 gap is possible with a sprint jump |
+| 20 | Walk off a high ledge | The fall is a bit slower than a normal Roblox fall, not moon-like, and stops speeding up after a long drop |
 | 21 | Repeat tests 5, 11 and 12 | Same results as before: the dash cooldown and climbing still work |
-| 22 | Climb a wall and slide off its side, or turn away from it while climbing | The player falls; no push forward or upward |
+| 22 | Climb a wall and slide off its side, or let go of **W** while climbing | The player falls; no push forward or upward. Turning fully away with **W** and **Space** held is a backward wall jump (W12) |
 | 23 | Climb a thin wall (1 stud thick) to the top | The player is pushed over the top |
 | 24 | Put an unanchored part in the `PlayerPassThrough` collision group and walk into it | The player walks through it and the camera does not shake |
 | 25 | Start a **Local Server** test with 2 players and walk into each other | They pass through each other |
 | 26 | In **Studio Settings > Network**, add incoming replication lag of 0.2 s and repeat test 15 | Corrections are eased instead of snapping the camera |
 
 Tests 2 to 14 passed in Studio with one player on keyboard, except the 32 wall in test 12, which was not tried. Tests 2, 4 and 7 to 14 were run with the library's beta feature off. For test 1, the first-person view was confirmed but zooming out was not tried. Fernando reported on 2026-12-25 that it works, after being asked to check the dash online. Pending: gamepad. Touch has no sprint, dash or climb button yet.
+
+Tests 27 to 40 cover the fluid movement change (momentum, jump assists, gravity curve, faster climbing, speed field of view). They have not been run yet. That change also changed the expected results of tests 7, 8, 11, 12 and 17 to 20, so tests 2 to 26 must be run again.
+
+| # | Test | Expected result |
+|---|---|---|
+| 27 | Tap **Space** in place, then hold it | The tap gives a short hop of about a third of the height; holding gives the full jump |
+| 28 | Walk off a ledge and press **Space** right after leaving it | The player still jumps |
+| 29 | Walk off a ledge and press **Space** half a second later | No jump |
+| 30 | Jump, then press **Space** just before landing and let go | The player jumps again on landing (a short hop, since the key was let go) |
+| 31 | Same, but hold **Space** through the landing | One full jump on landing, never a doubled one |
+| 32 | Mash **Space** while running on flat ground | Normal jumps only; never a second boost in the air |
+| 33 | Sprint, jump and land while still holding forward | No sudden slowdown on landing |
+| 34 | Press **Q** and jump right after it, while the burst lasts | A long jump; after landing the extra speed fades over about a second instead of stopping at once |
+| 35 | Sprint-jump and steer left and right in the air | The direction changes without losing speed |
+| 36 | Jump in place and hold forward in the air | The player drifts forward at walk speed, never faster |
+| 37 | Dash-jump into a wall, then land and run | Speed is back to normal; the speed lost against the wall does not come back |
+| 38 | Climb the 24 wall and watch the speed | The climb starts fast and slows down near the end of the climbing time, then the player goes over the top |
+| 39 | Sprint, then dash-jump, watching the screen edges | The field of view widens a little when sprinting, more when faster, and eases back when slowing down |
+| 40 | Reset the character while sprinting | The field of view is back to normal after respawn |
+
+Tests 41 to 46 cover the higher jump and ground steering. They have not been run yet. The higher jump changes test 18 and may make the gap tests (19) and the 8 wall in test 11 possible without climbing.
+
+| # | Test | Expected result |
+|---|---|---|
+| 41 | Jump in place next to the 8 and 16 walls, holding **Space** | The top of the jump is level with about 14 studs: above the 8 wall, below the 16 wall |
+| 42 | Sprint down the chase corridor and turn 90 degrees at a corner | The player turns sharply without drifting wide, and keeps most of the speed |
+| 43 | Sprint and weave left and right (S-curves) | The direction follows the keys and camera closely, with no sliding |
+| 44 | Sprint, then press the opposite direction | The player brakes and turns back with some weight, not instantly |
+| 45 | Dash-jump, land, and turn a corner right away | The turn is sharp, not a wide arc; a little speed is lost in the turn |
+| 46 | Repeat test 42 with **Ctrl+Shift+F6** open, then with 0.2 s incoming replication lag | No drop in prediction success and no camera snaps while turning |
+
+Tests 47 to 56 cover the faster walk and the slide. They have not been run yet. Walking is now 28 and sprinting 40 (tests 8 and 17 updated).
+
+| # | Test | Expected result |
+|---|---|---|
+| 47 | Sprint and press **V** | The player slides forward with a burst of speed, the camera lowers and tilts a little, and the slide slows down and ends after about 0.8 seconds |
+| 48 | Walk without sprinting and press **V** | No slide |
+| 49 | Stand still, hold **Left Shift** and press **V** | No slide: sprinting needs speed first |
+| 50 | Slide and press a side key | The slide curves only slightly |
+| 51 | Slide and let go of every key | The slide carries on to its end |
+| 52 | Slide, then jump during the slide | A long, fast jump; the slide ends in the air and speed fades after landing |
+| 53 | Press **V** again right after a slide ends | No new slide for about 0.6 seconds |
+| 54 | Slide into a wall | The slide stops; no speed comes back after it |
+| 55 | Slide and press **Q** | No dash during the slide |
+| 56 | With a gamepad, sprint (L3) and press **B** | Same slide as test 47 |
+
+Tests 57 to 61 cover the dash burst. The dash used to be a single push that the ground controller braked away within a few frames, so it was barely visible. They have not been run yet.
+
+| # | Test | Expected result |
+|---|---|---|
+| 57 | Walk forward and press **Q** | A clear burst of about 15 studs in a fifth of a second, the field of view widens, then the player carries on at about sprint speed and slows back to walk speed |
+| 58 | Stand still and press **Q** | A burst forward of about the same length |
+| 59 | Press **Q**, then jump during the burst | A long, fast jump |
+| 60 | Press **Q** facing a wall up close | The dash stops at the wall; no speed comes back after it |
+| 61 | Press **Q** and **V** together while sprinting | Only one of the two moves happens |
+
+### Jump-dash, shorter cooldown and cooldown indicator
+
+Not yet run in Studio. Values: `MovementConfig.Dash` (`Cooldown` 0.8 s, was 1.2 s, shared by ground and air dashes; `AirImpulse` 40; `AirLift` 14). The ground dash is the burst from tests 57 to 61.
+
+| # | Test | Expected result |
+|---|---|---|
+| D1 | Run and press **Q** | The same burst as test 57 |
+| D2 | Press **Q** about once per second | Every press dashes; a press less than 0.8 s after the last one does nothing |
+| D3 | Jump, then press **Q** in the air | A push in the move direction (forward when no key is held) with a short hop, then a normal fall |
+| D4 | Jump and press **Q** twice in the same jump, more than 0.8 s apart (e.g. off a high ledge) | Only the first press dashes; the second does nothing until landing |
+| D5 | Sprint, jump and jump-dash across the gaps | Wider gaps are possible than with a plain sprint jump |
+| D6 | Climb a wall and press **Q** while climbing | No dash; climbing goes on |
+| D7 | Watch the bar at the bottom center while dashing | `DASH` and a bone-white bar when ready; after a dash the bar empties, turns dark red and fills back over 0.8 s, then flashes. After a jump-dash it stays grey until landing |
+| D8 | Reset the character | The bar hides while dead and comes back on respawn, full |
+| D9 | Same with **Ctrl+Shift+F6** open | Prediction success rate stays high during jump-dashes |
+| D10 | Repeat A7 and A21 | Each dash, on the ground or in the air, plays the dash pose once |
+
+### Backward wall jump
+
+Not yet run in Studio. The faster climb (`Climb.Speed` 20) and higher jump from tests 27 to 46 were not tuned together with the wall jump: check that `WallJump.UpSpeed` 50 still feels right.
+
+| # | Test | Expected result |
+|---|---|---|
+| W1 | Run at the 16 wall holding **W** and **Space**. While climbing, let go of **Space** and press it again at once, still holding **W** | The player jumps up and backward, away from the wall, without being pulled straight back |
+| W2 | Same, but let go of **W** or press **S** during the jump | The player travels farther back |
+| W3 | Climb at an angle to the wall, or while looking to the side, and jump off | The jump goes straight away from the wall, not away from the camera |
+| W4 | On the 24 wall, climb until time runs out, then let go and press **Space** right away | The player still jumps off the wall |
+| W5 | On the 24 wall, climb, let go of **Space** but keep holding **W**, wait about half a second and press **Space** again before landing | The player jumps off the wall instead of climbing again |
+| W6 | Between two close walls, jump off one, climb the other and press **Space** again | Only one backward jump until the player lands |
+| W7 | Hold **Space** all the way up the 8 and 16 walls, and press it again just after going over the top | The player goes over the top as before and is not thrown back |
+| W8 | Tap **Space** repeatedly on the ground, away from walls | Normal jumps only |
+| W9 | Jump off the wall and land, then repeat tests 9 and 10 | Air control is back to normal |
+| W10 | Repeat W1 with incoming replication lag of 0.2 s and the Server Authority visualizer open | No pull back to the wall; prediction success rate stays high |
+| W11 | Repeat W1 with a gamepad, using **A** | Same result |
+| W12 | While climbing, keep **Space** held and switch from **W** to **S** | The player jumps up and backward at once |
+| W13 | While climbing, keep **Space** held and switch from **W** to **A** or **D** | The player drops off the wall, with no backward jump |
 
 ### Mouse cursor
 
@@ -67,15 +159,23 @@ Not yet run in Studio.
 | # | Test | Expected result |
 |---|---|---|
 | A1 | Press **Play** and stand still | Two dark arms rest on their knuckles at the bottom of the screen, with a slow breathing bob. Output shows no errors |
-| A2 | Walk forward | The hands alternate: each one lands in view at the bottom, slides back out of view as if pushing the ground, then swings forward in an arc |
+| A2 | Walk forward | The same gallop as sprinting, shorter and lower: both hands land in view at the bottom almost together, slide back out of view as if pushing the ground, then swing forward in an arc |
 | A3 | Walk faster and slower, then stop | The hands keep pace with the ground at every speed and settle back to rest when stopped |
-| A4 | Hold **Left Shift** while running | Longer, wider, higher strides |
+| A4 | Hold **Left Shift** while running | The gallop gets longer, wider and higher, at a calm pace, never frantic |
 | A5 | Jump | The arms rise up and out while in the air |
 | A6 | Fall from a high ledge | On landing the hands slam down, then recover |
-| A7 | Press **Q** | Both hands shoot forward for a moment |
+| A7 | Hold **W** and press **Q** | A pounce: both hands snap up high and wide into the middle of the view, thrust forward, hold for the burst, then ease back to the gallop |
 | A8 | Climb a wall | The hands take turns reaching up the wall and pulling down |
 | A9 | Turn the camera quickly | The arms lag slightly behind the turn |
 | A10 | Look down, then up | Looking down shows more of the arms; looking up hides them |
-| A11 | Reset the character | The arms hide while dead and come back on respawn |
+| A11 | Reset the character, including once in the middle of a dash | The arms hide while dead and come back on respawn, with no leftover pounce pose |
 | A12 | With two players, watch the other player | No arms float in front of the other player: they exist only on each player's own client |
 | A13 | With incoming replication lag of 0.2 s (see test 26), run, jump and dash | The arms do not blink out during corrections, and each dash plays one reach |
+| A14 | Sprint and press **V** | The right hand goes forward, the left hand drops to the side and judders as it drags; the walking motion stops |
+| A15 | Dash, then slide-jump | The arms keep a steady pace, never faster than while sprinting |
+| A16 | Sprint at full speed, dash, and slide, watching the arms | The arms stay fully visible the whole time: no flicker or blinking out |
+| A17 | Hold **S** and press **Q** | A guard: both hands pulled up close in front of the face, with a thrust toward the camera |
+| A18 | Hold **D** and press **Q**, then **A** and **Q** | Dashing right flings the right arm out to the right while the left arm sweeps across after it; dashing left is the mirror image |
+| A19 | Hold **W** and **D** and press **Q** | A mix of the pounce and the right-dash pose |
+| A20 | Sprint and dash ten times in a row, on the ground and with jump-dashes | The arms never blink out during the dash or the pose |
+| A21 | Jump, hold **D** and press **Q** in the air, then the same holding **W** | The right-dash pose, then the pounce, shows over the air pose for about 0.2 s, then eases back to the air pose |

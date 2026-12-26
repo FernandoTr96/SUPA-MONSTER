@@ -29,10 +29,13 @@ The Character Controller Library (**Classic Movement** in Avatar Settings) handl
 
 Read movement state from the character's `ControllerManager`. The library does not keep `Humanoid.MoveDirection` or `Humanoid.FloorMaterial` up to date.
 
-Simulation state must be identical on client and server, or the client rolls back and the camera shakes. Timers count down by the step's `deltaTime` in attributes (`ClimbTimeLeft`, `DashCooldownLeft`); they never store a clock time.
+Simulation state must be identical on client and server, or the client rolls back and the camera shakes. Timers count down by the step's `deltaTime` in attributes (`ClimbTimeLeft`, `WallJumpGraceLeft`, `WallJumpSteerLockLeft`, `DashCooldownLeft`, `JumpBufferLeft`, `AirTime`, `GroundedTime`); they never store a clock time. Values that depend on the previous step, such as the momentum target `MoveSpeed`, also live in attributes, never only in `Humanoid` properties. Other per-character state also lives in root part attributes (`IsClimbing`, `ClimbWallNormal`, `WallJumpsLeft`, `IsDashing`, `DashWasHeld`, `AirDashUsed`). Client controllers (`FirstPersonArmsController`, `DashCooldownController`) only read these attributes.
 
 ### Player gravity is per character
-`Workspace.Gravity` stays at its default, so monsters and props are not affected. In the air, `PlayerMovement` gives back part of it to the player, so the player falls with `MovementConfig.Jump.RiseGravity` going up and `FallGravity` coming down. The jump takeoff speed is worked out from `Jump.Height` and `RiseGravity` by `CharacterService`, through `StarterPlayer.CharacterJumpPower`.
+`Workspace.Gravity` stays at its default, so monsters and props are not affected. In the air, `JumpControl` gives back part of it to the player, so the player feels `MovementConfig.Jump.RiseGravity` going up, `ApexGravity` near the top of the jump and `FallGravity` coming down, up to `MaxFallSpeed`. `JumpPhysics` works out the takeoff speed that peaks at `Jump.Height` under that curve, and `CharacterService` sets it as `StarterPlayer.CharacterJumpPower`.
+
+### Momentum through WalkSpeed
+The library starts ground jumps and takes the controllers' target speed from `Humanoid.WalkSpeed`. `Momentum` rewrites `WalkSpeed` every step from the `MoveSpeed` attribute, so a fast landing is not braked to sprint speed at once and air steering does not slow the player. Speed is never created by steering: the target is capped by the measured speed and by `Momentum.MaxSpeed`.
 
 ### Collision groups
 Player characters are in `PlayerCharacters` and do not collide with each other, because bumping into another player, whom the client does not predict, causes corrections. Parts in `PlayerPassThrough` do not collide with players. Climbing rays use the player group, so they ignore the same parts. Monsters will need their own group in phase 2 or later.
