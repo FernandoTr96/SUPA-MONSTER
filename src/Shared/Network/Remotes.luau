@@ -26,7 +26,15 @@ export type RemoteName =
 -- Idle: nothing in progress. Failed: comes with a LobbyError; the player can try again.
 export type LobbyStatus = "Idle" | "Searching" | "Creating" | "Joining" | "Teleporting" | "Failed"
 
-export type LobbyError = "InvalidCode" | "RoomNotFound" | "RoomFull" | "ServiceUnavailable" | "TeleportFailed" | "Busy"
+-- TooFar: the character is not at the lobby spot the request belongs to.
+export type LobbyError =
+	"InvalidCode"
+	| "RoomNotFound"
+	| "RoomFull"
+	| "ServiceUnavailable"
+	| "TeleportFailed"
+	| "Busy"
+	| "TooFar"
 
 local NAMES: { RemoteName } = {
 	"RequestPublicMatch",

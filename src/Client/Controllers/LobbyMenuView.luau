@@ -1,16 +1,17 @@
 --!strict
--- Builds the lobby menu's instances and fits them to the screen. Holds no menu logic:
+-- Builds the lobby's private room panel and status toast, and fits them to the screen. Holds no
+-- menu logic:
 -- LobbyMenuController decides what is enabled and what the texts say.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local UiTheme = require(ReplicatedStorage.Shared.Config.UiTheme)
 
 local GUI_NAME = "LobbyMenu"
 local BACKDROP_GUI_NAME = "LobbyMenuBackdrop"
+local TOAST_GUI_NAME = "LobbyToast"
 
 -- Sizes in pixels, before the panel is scaled.
 local PANEL_WIDTH = 440
@@ -18,8 +19,6 @@ local COMPACT_PANEL_WIDTH = 600 -- Short screens: the private room controls shar
 local SCREEN_MARGIN = 12
 local TITLE_HEIGHT = 40
 local ACCENT_LINE_HEIGHT = 2
-local TAGLINE_HEIGHT = 20
-local HEADING_HEIGHT = 20
 local STATUS_HEIGHT = 36 -- Two lines of body text
 local JOIN_BUTTON_WIDTH = 96
 local STROKE_THICKNESS = 1
@@ -29,8 +28,8 @@ local KEYBOARD_GAP = 12 -- Between the code field and the on-screen keyboard
 -- The panel grows on screens taller than this, up to MAX_SCALE.
 local REFERENCE_SCREEN_HEIGHT = 1080
 local MAX_SCALE = 2
--- How much hovering brightens the red button.
-local ACCENT_HOVER_LERP = 0.12
+local BACKDROP_TRANSPARENCY = 0.6 -- The lobby stays visible behind the panel
+local TOAST_TOP_MARGIN = 12
 
 export type MenuButton = {
 	Instance: TextButton,
@@ -38,13 +37,14 @@ export type MenuButton = {
 }
 
 export type LobbyMenuView = {
-	PublicButton: MenuButton,
 	CreateButton: MenuButton,
 	JoinButton: MenuButton,
+	CloseButton: MenuButton,
 	CodeBox: TextBox,
 	SetVisible: (isVisible: boolean) -> (),
-	SetLoading: (isLoading: boolean) -> (),
 	SetStatus: (text: string, color: Color3) -> (),
+	-- Short text at the top of the screen, for when the panel is closed. "" hides it.
+	SetToast: (text: string, color: Color3) -> (),
 	-- True for any object of this menu.
 	Owns: (object: Instance?) -> boolean,
 }
@@ -159,6 +159,36 @@ local function createCodeBox(): TextBox
 	return box
 end
 
+local function createToast(playerGui: Instance): TextLabel
+	local gui = Instance.new("ScreenGui")
+	gui.Name = TOAST_GUI_NAME
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = UiTheme.HudDisplayOrder
+
+	local toast = createLabel("Toast", "", 0, UiTheme.BodyTextSize, UiTheme.TextColor)
+	toast.AnchorPoint = Vector2.new(0.5, 0)
+	toast.Position = UDim2.new(0.5, 0, 0, TOAST_TOP_MARGIN)
+	toast.Size = UDim2.new()
+	toast.AutomaticSize = Enum.AutomaticSize.XY
+	toast.TextWrapped = true
+	toast.BackgroundColor3 = UiTheme.BackgroundColor
+	toast.BackgroundTransparency = UiTheme.BackgroundTransparency
+	toast.BorderSizePixel = 0
+	toast.Visible = false
+	addCorner(toast)
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, UiTheme.Gap)
+	padding.PaddingBottom = UDim.new(0, UiTheme.Gap)
+	padding.PaddingLeft = UDim.new(0, UiTheme.Padding)
+	padding.PaddingRight = UDim.new(0, UiTheme.Padding)
+	padding.Parent = toast
+
+	toast.Parent = gui
+	gui.Parent = playerGui
+	return toast
+end
+
 function LobbyMenuView.new(playerGui: Instance): LobbyMenuView
 	-- The backdrop covers the whole screen, notches included, and stops taps from reaching the
 	-- game. The panel lives in its own ScreenGui, which stays inside the safe area.
@@ -173,7 +203,7 @@ function LobbyMenuView.new(playerGui: Instance): LobbyMenuView
 	backdrop.Name = "Backdrop"
 	backdrop.Size = UDim2.fromScale(1, 1)
 	backdrop.BackgroundColor3 = UiTheme.BackgroundColor
-	backdrop.BackgroundTransparency = UiTheme.BackgroundTransparency
+	backdrop.BackgroundTransparency = BACKDROP_TRANSPARENCY
 	backdrop.BorderSizePixel = 0
 	backdrop.Active = true
 	backdrop.Parent = backdropGui
@@ -215,7 +245,7 @@ function LobbyMenuView.new(playerGui: Instance): LobbyMenuView
 	addList(panel, Enum.FillDirection.Vertical)
 
 	-- Rows of the panel, top to bottom.
-	local title = createLabel("Title", GameConfig.Name, TITLE_HEIGHT, UiTheme.TitleTextSize, UiTheme.TextColor)
+	local title = createLabel("Title", "PRIVATE ROOM", TITLE_HEIGHT, UiTheme.TitleTextSize, UiTheme.TextColor)
 	title.Font = UiTheme.FontBold
 	title.TextScaled = true -- Shrinks on narrow phones
 	local titleLimit = Instance.new("UITextSizeConstraint")
@@ -227,19 +257,6 @@ function LobbyMenuView.new(playerGui: Instance): LobbyMenuView
 	accentLine.Size = UDim2.new(1, 0, 0, ACCENT_LINE_HEIGHT)
 	accentLine.BackgroundColor3 = UiTheme.AccentColor
 	accentLine.BorderSizePixel = 0
-
-	local tagline =
-		createLabel("Tagline", "One of you is not human.", TAGLINE_HEIGHT, UiTheme.BodyTextSize, UiTheme.MutedTextColor)
-
-	local publicButton = createButton(
-		"PublicButton",
-		"PLAY PUBLIC MATCH",
-		UiTheme.AccentColor,
-		UiTheme.AccentColor:Lerp(Color3.new(1, 1, 1), ACCENT_HOVER_LERP)
-	)
-
-	local heading =
-		createLabel("PrivateHeading", "Play with friends", HEADING_HEIGHT, UiTheme.BodyTextSize, UiTheme.MutedTextColor)
 
 	local privateRow = createRow("PrivateRow", 0)
 	local privateList = addList(privateRow, Enum.FillDirection.Vertical)
@@ -259,25 +276,19 @@ function LobbyMenuView.new(playerGui: Instance): LobbyMenuView
 	joinButton.Instance.Size = UDim2.new(0, JOIN_BUTTON_WIDTH, 1, 0)
 	joinButton.Instance.Parent = codeRow
 
+	local closeButton = createButton("CloseButton", "CLOSE", UiTheme.ButtonColor, UiTheme.ButtonHoverColor)
+
 	local status = createLabel("Status", "", STATUS_HEIGHT, UiTheme.BodyTextSize, UiTheme.MutedTextColor)
 	status.TextWrapped = true
 
-	local rows: { GuiObject } =
-		{ title, accentLine, tagline, publicButton.Instance, heading, privateRow, status }
+	local rows: { GuiObject } = { title, accentLine, privateRow, status, closeButton.Instance }
 	for index, row in rows do
 		row.LayoutOrder = index
 		row.Parent = panel
 	end
 
-	local isLoading = false
-
-	-- Shows the rows for this mode and returns the panel height they need, before scaling.
+	-- Places the rows for this mode and returns the panel height they need, before scaling.
 	local function arrange(isCompact: boolean): number
-		tagline.Visible = not isCompact and not isLoading
-		heading.Visible = not isCompact and not isLoading
-		publicButton.Instance.Visible = not isLoading
-		privateRow.Visible = not isLoading
-
 		local buttonWidth = if isCompact then UDim.new(0.5, -UiTheme.Gap / 2) else UDim.new(1, 0)
 		local buttonHeight = UDim.new(0, UiTheme.ButtonHeight)
 		privateList.FillDirection = if isCompact then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
@@ -288,9 +299,7 @@ function LobbyMenuView.new(playerGui: Instance): LobbyMenuView
 
 		local height = UiTheme.Padding * 2 - UiTheme.Gap
 		for _, row in rows do
-			if row.Visible then
-				height += row.Size.Y.Offset + UiTheme.Gap
-			end
+			height += row.Size.Y.Offset + UiTheme.Gap
 		end
 		return height
 	end
@@ -337,12 +346,13 @@ function LobbyMenuView.new(playerGui: Instance): LobbyMenuView
 
 	backdropGui.Parent = playerGui
 	gui.Parent = playerGui
+	local toast = createToast(playerGui)
 	layout()
 
 	return {
-		PublicButton = publicButton,
 		CreateButton = createRoomButton,
 		JoinButton = joinButton,
+		CloseButton = closeButton,
 		CodeBox = codeBox,
 		SetVisible = function(isVisible: boolean)
 			backdropGui.Enabled = isVisible
@@ -351,13 +361,14 @@ function LobbyMenuView.new(playerGui: Instance): LobbyMenuView
 				layout()
 			end
 		end,
-		SetLoading = function(loading: boolean)
-			isLoading = loading
-			layout()
-		end,
 		SetStatus = function(text: string, color: Color3)
 			status.Text = text
 			status.TextColor3 = color
+		end,
+		SetToast = function(text: string, color: Color3)
+			toast.Text = text
+			toast.TextColor3 = color
+			toast.Visible = text ~= ""
 		end,
 		Owns = function(object: Instance?): boolean
 			return object ~= nil and object:IsDescendantOf(gui)

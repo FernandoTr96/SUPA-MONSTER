@@ -11,10 +11,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LobbyConfig = require(ReplicatedStorage.Shared.Config.LobbyConfig)
 local MatchConfig = require(ReplicatedStorage.Shared.Config.MatchConfig)
-local MatchState = require(ReplicatedStorage.Shared.Match.MatchState)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local RequestGuard = require(script.Parent.Parent.Utility.RequestGuard)
+local LobbyService = require(script.Parent.LobbyService)
 local MatchmakingHeartbeat = require(script.Parent.MatchmakingHeartbeat)
 local MatchmakingSearch = require(script.Parent.MatchmakingSearch)
 local MatchmakingTeleporter = require(script.Parent.MatchmakingTeleporter)
@@ -211,12 +212,10 @@ local function returnPlayers(players: { Player })
 	end)
 end
 
--- Players who claimed a seat in time can still arrive too late, or after their claim expired.
-local function checkArrival(room: RoomInfo, player: Player)
-	local phase = MatchState.GetPhase()
-	local isLate = not room.IsPrivate and (phase == "Playing" or phase == "Results")
-	local isOverfull = #Players:GetPlayers() > RoomRegistryService.GetMaxSeats()
-	if isLate or isOverfull then
+-- A player can arrive after their claim expired and someone else took the seat. Players with a seat
+-- who load in after the vote stay: MapService takes them to the map.
+local function checkArrival(player: Player)
+	if #Players:GetPlayers() > RoomRegistryService.GetMaxSeats() then
 		MatchmakingService.ReturnToLobby({ player })
 	end
 end
@@ -235,9 +234,7 @@ local function startMatchServer()
 		room = { ServerId = game.PrivateServerId, IsPrivate = false, Code = "" }
 	end
 
-	Players.PlayerAdded:Connect(function(player)
-		checkArrival(room, player)
-	end)
+	Players.PlayerAdded:Connect(checkArrival)
 	if roomReadyCallback then
 		roomReadyCallback(room)
 	end
@@ -246,7 +243,10 @@ end
 -- Requests -------------------------------------------------------------------------------------
 
 local function onLobbyRequest(player: Player, request: LobbyRequest)
-	if serverKind == "Lobby" then
+	local spot: LobbyConfig.SpotKind = if request.Kind == "Public" then "Public" else "Private"
+	if serverKind ~= "Match" and not activeRequests[player] and not LobbyService.IsAtSpot(player, spot) then
+		sendStatus(player, "Failed", "TooFar")
+	elseif serverKind == "Lobby" then
 		handleLobbyRequest(player, request)
 	elseif serverKind == "LocalStudio" then
 		handleLocalRequest(player, request)

@@ -9,6 +9,7 @@ local MatchState = require(ReplicatedStorage.Shared.Match.MatchState)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local Simulation = require(ReplicatedStorage.Shared.Simulation)
 local CharacterService = require(script.Parent.Services.CharacterService)
+local LobbyService = require(script.Parent.Services.LobbyService)
 local MatchmakingService = require(script.Parent.Services.MatchmakingService)
 local MatchService = require(script.Parent.Services.MatchService)
 
@@ -25,13 +26,15 @@ if Players.MaxPlayers < serverSize.Min or Players.MaxPlayers > serverSize.Max th
 	)
 end
 
+-- Replicated objects first: services and clients look for them.
+Remotes.Create()
+MatchState.Create()
+-- As early as possible, so the first characters already spawn in the lobby.
+LobbyService.Start()
 -- Before the simulation, so the first character already gets the jump and collision settings.
 CharacterService.Start()
 Simulation.Start()
 
--- Replicated objects first: services and clients look for them.
-Remotes.Create()
-MatchState.Create()
 -- MatchService registers its room callbacks before matchmaking can call them.
 MatchService.Start()
 MatchmakingService.Start()

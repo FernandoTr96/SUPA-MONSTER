@@ -42,8 +42,9 @@ return table.freeze({
 
 	-- Used only in Studio.
 	Studio = table.freeze({
-		-- One Studio server acts as the lobby and then as the match, without teleports. Turn it
-		-- off to test real teleports.
+		-- One Studio server acts as the lobby and then as the match, without teleports. Leave it
+		-- on: Studio does not give servers the id that tells a match from a lobby, so real
+		-- teleports can only be tested in the published game.
 		LocalMatch = true,
 		MinPlayers = 1,
 		PlayingTime = 60, -- Short, so the end of a match is quick to test
