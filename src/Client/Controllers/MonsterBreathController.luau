@@ -2,7 +2,7 @@
 -- Breathing for every monster, player or bot, to build tension: it gets louder and faster as the
 -- monster comes closer. Client-only and cosmetic. Each client works it out from its own camera, so
 -- every player hears their own danger. A monster does not hear itself. It fades out once the
--- monster is right next to the listener.
+-- monster is next to the listener (MonsterProximity).
 -- Roblox's own footsteps are silent on monsters. The server tags monster characters (RoleService).
 
 local CollectionService = game:GetService("CollectionService")
@@ -11,8 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local MonsterBreathConfig = require(ReplicatedStorage.Shared.Config.MonsterBreathConfig)
+local MonsterProximityConfig = require(ReplicatedStorage.Shared.Config.MonsterProximityConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local CharacterSoundMuter = require(script.Parent.Parent.Utility.CharacterSoundMuter)
+local MonsterProximity = require(script.Parent.Parent.Utility.MonsterProximity)
 
 local MUTE_REASON = "Monster"
 local FOOTSTEPS_NAME = "Running" -- Footsteps, set by RbxCharacterSounds
@@ -23,7 +25,7 @@ type Breath = {
 	Root: BasePart,
 	Sound: Sound,
 	Closeness: number, -- 0 at StartDistance, 1 at FullDistance or nearer. Smoothed
-	Presence: number, -- 1 normally, 0 at SilentDistance or when it is dead. Smoothed
+	Presence: number, -- 1 normally, 0 when it is next to the listener or dead. Smoothed
 	Phase: number, -- 0 to 1 within the current breath
 }
 
@@ -53,16 +55,15 @@ local function createBreath(root: BasePart): Breath
 end
 
 -- Closeness and presence for the current distance.
-local function getTargets(root: BasePart): (number, number)
+local function getTargets(character: Instance, root: BasePart): (number, number)
 	local config = MonsterBreathConfig
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return 0, 0
 	end
 	local distance = (root.Position - camera.CFrame.Position).Magnitude
-	local closeness = (config.StartDistance - distance) / (config.StartDistance - config.FullDistance)
-	local presence = (distance - config.SilentDistance) / (config.FullDistance - config.SilentDistance)
-	return math.clamp(closeness, 0, 1), math.clamp(presence, 0, 1)
+	local closeness = (config.StartDistance - distance) / (config.StartDistance - MonsterProximityConfig.FullDistance)
+	return math.clamp(closeness, 0, 1), MonsterProximity.GetPresence(character, distance)
 end
 
 -- Volume (0 to 1) and playback speed at a point of the breath: in, short pause, out, silence.
@@ -119,7 +120,7 @@ local function updateMonster(character: Instance, deltaTime: number)
 		breath = createBreath(root)
 		breaths[character] = breath
 	end
-	local closeness, presence = getTargets(root)
+	local closeness, presence = getTargets(character, root)
 	-- A dead monster fades to silence.
 	updateBreath(breath, closeness, if humanoid.Health > 0 then presence else 0, deltaTime)
 end

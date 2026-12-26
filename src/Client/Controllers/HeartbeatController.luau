@@ -1,7 +1,7 @@
 --!strict
 -- The local survivor's heartbeat while a monster is close. Client-only and cosmetic. There is one
 -- heart however many monsters there are: the closest one sets the volume. Monsters
--- do not hear it. It fades out once that monster is right next to the player.
+-- do not hear it. It fades out once that monster is next to the player (MonsterProximity).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -10,7 +10,9 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
 local HeartbeatConfig = require(ReplicatedStorage.Shared.Config.HeartbeatConfig)
+local MonsterProximityConfig = require(ReplicatedStorage.Shared.Config.MonsterProximityConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local MonsterProximity = require(script.Parent.Parent.Utility.MonsterProximity)
 
 local ROOT_NAME = "HumanoidRootPart"
 
@@ -69,11 +71,13 @@ local function isLivingSurvivor(): boolean
 	return humanoid ~= nil and humanoid.Health > 0 and RoleConfig.GetRole(player) == "Survivor"
 end
 
-local function getMonsterDistance(): number
+-- The closest living monster and its distance.
+local function getNearestMonster(): (Instance?, number)
 	local camera = workspace.CurrentCamera
-	local nearest = math.huge
+	local nearest: Instance? = nil
+	local nearestDistance = math.huge
 	if not camera then
-		return nearest
+		return nearest, nearestDistance
 	end
 	for _, character in CollectionService:GetTagged(RoleConfig.MonsterTag) do
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -85,21 +89,25 @@ local function getMonsterDistance(): number
 			and root
 			and root:IsA("BasePart")
 		then
-			nearest = math.min(nearest, (root.Position - camera.CFrame.Position).Magnitude)
+			local distance = (root.Position - camera.CFrame.Position).Magnitude
+			if distance < nearestDistance then
+				nearest, nearestDistance = character, distance
+			end
 		end
 	end
-	return nearest
+	return nearest, nearestDistance
 end
 
--- 0 when no monster is close enough, or when one is right next to the player.
+-- 0 when no monster is close enough, or when the closest one is next to the player.
 local function getVolume(): number
-	local distance = getMonsterDistance()
-	if distance >= HeartbeatConfig.StartDistance or not isLivingSurvivor() then
+	local monster, distance = getNearestMonster()
+	if not monster or distance >= HeartbeatConfig.StartDistance or not isLivingSurvivor() then
 		return 0
 	end
 	local config = HeartbeatConfig
-	local closeness = math.clamp((config.StartDistance - distance) / (config.StartDistance - config.FullDistance), 0, 1)
-	local presence = math.clamp((distance - config.SilentDistance) / (config.FullDistance - config.SilentDistance), 0, 1)
+	local range = config.StartDistance - MonsterProximityConfig.FullDistance
+	local closeness = math.clamp((config.StartDistance - distance) / range, 0, 1)
+	local presence = MonsterProximity.GetPresence(monster, distance)
 	return config.Volume * (config.EdgeVolume + (1 - config.EdgeVolume) * closeness) * presence
 end
 
