@@ -60,6 +60,8 @@ Rooms, codes and seats are stored in MemoryStore and always expire. A seat is cl
 ### Survivor skin
 Every survivor wears the same monkey body instead of their avatar, so they all have the same size and silhouette. `SkinService` applies a plain R15 body, hides it and welds massless shapes without collision to it; the hidden body still moves, collides and animates. The shapes are original and come from `MonkeySkinConfig`, with no uploaded assets. The server picks a random fur color when a player joins and writes it to the Player's `FurColor` attribute, which the first-person arms read. It lasts while the player is in that server, so in the published game it changes between the lobby and a match.
 
+Faces change at random between neutral, fear and confusion. `FaceService` picks the expression on the server, in the skin's `Expression` attribute, so everyone sees the same face. `FaceController` animates it on each client through the `SpecialMesh` of the face shapes only, never their parts or welds, so it cannot disturb the simulation.
+
 ### Who is the monster
 When a match opens its map, `MonsterService` picks one player at random, all with the same chance, and publishes the name. Clients announce it and keep it in the match HUD. If the monster leaves, another player is picked. With fewer than two candidates there is no monster. In test matches the bots are candidates too, or the developer fixes the role.
 

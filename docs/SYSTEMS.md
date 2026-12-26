@@ -10,6 +10,7 @@
 | UiTheme | `src/Shared/Config/UiTheme.luau` | Colors, fonts and sizes shared by the menus and match HUD |
 | RoleConfig | `src/Shared/Config/RoleConfig.luau` | Movement values of each role, the monster's body, and how to read a player's role |
 | MonkeySkinConfig | `src/Shared/Config/MonkeySkinConfig.luau` | The survivors' monkey body: shapes, materials, range of random fur colors, and how to read a player's color |
+| MonkeyFaceConfig | `src/Shared/Config/MonkeyFaceConfig.luau` | The monkeys' expressions (neutral, fear, confused): how each changes the face, how long it lasts and how likely it is |
 | DevConfig | `src/Shared/Config/DevConfig.luau` | Values of the developer tools and bots |
 | Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
 | MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map, room code and monster as replicated attributes |
@@ -23,6 +24,7 @@
 | RoomRegistryService | `src/Server/Services/RoomRegistryService.luau` | Rooms, codes, seats and the public match list in MemoryStore |
 | RoleService | `src/Server/Services/RoleService.luau` | Sets a player's role, respawns them and gives the monster its body |
 | SkinService | `src/Server/Services/SkinService.luau` | Gives survivors, players and bots, the monkey body in a random color. Writes the `FurColor` attribute on the Player |
+| FaceService | `src/Server/Services/FaceService.luau` | Changes each monkey's expression at random every few seconds. Writes the `Expression` attribute on the skin model |
 | MonsterService | `src/Server/Services/MonsterService.luau` | Picks the monster at random when a match starts, replaces it if it leaves, and publishes who it is |
 | DevService | `src/Server/Services/DevService.luau` | Decides who is a developer and checks every request of the test tools |
 | BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases. Roblox pathfinding, no captures |
@@ -73,6 +75,7 @@
 | DashSpeedLinesController | `src/Client/Controllers/DashSpeedLinesController.luau` | Client-only, visual. When a dash or jump-dash starts in first person, thin pale streaks around the screen edges shoot outward and fade. Plain Frames, no image asset. Reads movement state and never writes it |
 | FirstPersonArmsConfig | `src/Shared/Config/FirstPersonArmsConfig.luau` | Tunable values for the first-person arms: look, rig, poses, gait, reactions |
 | FirstPersonArmsController | `src/Client/Controllers/FirstPersonArmsController.luau` | Client-only, cosmetic. Draws procedural monkey arms in front of the camera that knuckle-walk with the character's ground speed (a gallop, longer when sprinting, with a capped pace), drag one hand while sliding, rise in the air, reach up the wall when climbing, slam on landing and take a pose that depends on the dash direction during a dash (pounce forward, guard backward, arm flung out sideways), also for a jump-dash. Reads movement state and never writes it |
+| FaceController | `src/Client/Controllers/FaceController.luau` | Client-only, cosmetic. Blends the other monkeys' faces to their current expression; a frightened face shivers |
 | TouchInputSpikeConfig | `src/Shared/Config/TouchInputSpikeConfig.luau` | Throwaway phase 1 spike. On/off flag, `Mode` (`UIButtonBinding` or `ScriptableFire`) and look of the touch DASH button |
 | TouchInputSpikeController | `src/Client/Controllers/TouchInputSpikeController.luau` | Throwaway phase 1 spike, started only when `UserInputService.TouchEnabled`. Shows one round DASH button and adds a client-side `InputBinding` (named `TouchSpikeBinding`) under the replicated `Player.GameplayContext.DashAction`: with `UIButton` set to the button (mode A) or as a Scriptable binding it fires on press and release (mode B). Never changes the server's bindings, the context or the simulation. Logs the action state to Output |
 

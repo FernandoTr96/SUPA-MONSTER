@@ -3,6 +3,7 @@
 -- The R15 body stays underneath, invisible: it still does the moving, colliding and animating. The
 -- monster's body belongs to RoleService.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -105,6 +106,7 @@ function SkinService.Dress(character: Model, furColor: Color3)
 			attach(shape, shape.Name, shape.Attach, shape.Offset)
 		end
 	end
+	CollectionService:AddTag(skin, MonkeySkinConfig.Tag) -- For the facial expressions
 	skin.Parent = character
 end
 

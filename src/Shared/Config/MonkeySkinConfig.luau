@@ -41,6 +41,9 @@ local SHAPES: { Shape } = {
 	{ Name = "Nostril", Attach = "Head", Size = Vector3.new(0.07, 0.05, 0.05), Offset = Vector3.new(0.08, -0.03, -0.79), Tint = "Pupil", Mirrored = true },
 	{ Name = "Eye", Attach = "Head", Size = Vector3.new(0.34, 0.36, 0.2), Offset = Vector3.new(0.24, 0.28, -0.62), Tint = "EyeWhite", Mirrored = true },
 	{ Name = "Pupil", Attach = "Head", Size = Vector3.new(0.2, 0.22, 0.1), Offset = Vector3.new(0.23, 0.27, -0.69), Tint = "Pupil", Mirrored = true },
+	-- Each brow is two pieces, so that expressions can tilt it (MonkeyFaceConfig).
+	{ Name = "InnerBrow", Attach = "Head", Size = Vector3.new(0.2, 0.08, 0.14), Offset = Vector3.new(0.17, 0.5, -0.6), Tint = "Pupil", Mirrored = true },
+	{ Name = "OuterBrow", Attach = "Head", Size = Vector3.new(0.2, 0.08, 0.14), Offset = Vector3.new(0.3, 0.5, -0.57), Tint = "Pupil", Mirrored = true },
 	{ Name = "Ear", Attach = "Head", Size = Vector3.new(0.18, 0.45, 0.4), Offset = Vector3.new(0.7, 0.15, 0.05), Tint = "Fur", Mirrored = true },
 	{ Name = "InnerEar", Attach = "Head", Size = Vector3.new(0.1, 0.3, 0.26), Offset = Vector3.new(0.76, 0.15, 0), Tint = "Skin", Mirrored = true },
 
@@ -58,6 +61,8 @@ local SHAPES: { Shape } = {
 local MonkeySkinConfig = {
 	FurColorAttribute = FUR_COLOR_ATTRIBUTE,
 	ModelName = "MonkeySkin",
+	-- CollectionService tag of every skin model, on players and bots.
+	Tag = "MonkeySkin",
 	Shapes = SHAPES,
 
 	Materials = {
