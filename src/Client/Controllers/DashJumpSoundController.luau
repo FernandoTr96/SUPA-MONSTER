@@ -1,16 +1,17 @@
 --!strict
--- The jump sound belongs to the dash: normal jumps are silent, and a dash or jump-dash plays the
--- character's jump sound. Client-only and cosmetic. It runs for every player's character.
+-- The jump sound belongs to the dash and the slide: normal jumps are silent, and a dash, jump-dash
+-- or slide plays the character's jump sound when it starts. Client-only and
+-- cosmetic. It runs for every player's character.
 --
 -- The jump sound is the "Jumping" object that Roblox's RbxCharacterSounds script creates in every
 -- root part (a Sound, or an AudioPlayer with SoundService.CharacterSoundsUseNewApi). That script
--- plays it on every jump, so it is kept muted through CharacterSoundMuter. On a dash:
+-- plays it on every jump, so it is kept muted through CharacterSoundMuter. On a dash or slide:
 -- - Sound: a new Sound with the same settings plays at the original volume, so a jump right
---   after the dash stays silent.
+--   after the move stays silent.
 -- - AudioPlayer: copying it would also need its wires and emitter, so the original is unmuted
 --   for as long as the sound lasts and played. A jump in that window is heard.
--- Dash starts come from DashStartDetector, outside the simulation, so rollbacks and
--- resimulation never replay the sound.
+-- Dash starts come from DashStartDetector and slide starts from detectSlideStart, both outside the
+-- simulation, so rollbacks and resimulation never replay the sound.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -18,15 +19,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CharacterSoundsConfig = require(ReplicatedStorage.Shared.Config.CharacterSoundsConfig)
+local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local CharacterSoundMuter = require(script.Parent.Parent.Utility.CharacterSoundMuter)
 local DashStartDetector = require(script.Parent.Parent.Utility.DashStartDetector)
 
 local JUMP_SOUND_NAME = "Jumping" -- Set by RbxCharacterSounds
-local DASH_COPY_NAME = "DashJumpSound"
-local MUTE_REASON = "JumpOnlyOnDash"
+local JUMP_COPY_NAME = "MoveJumpSound"
+local MUTE_REASON = "SilentJumps"
 local ROOT_NAME = "HumanoidRootPart"
+local SLIDING_ATTRIBUTE = "IsSliding" -- Written by the Slide simulation module. Read only.
+-- A real slide only starts a full cooldown after the last one ended. IsSliding turning on again
+-- sooner than this fraction of the cooldown is a prediction correction of the same slide.
+local SLIDE_RESTART_FRACTION = 0.5
 
 local Config = CharacterSoundsConfig.JumpSound
+
+type SlideDetector = {
+	wasSliding: boolean,
+	lastSlidingAt: number, -- Clock time of the last frame seen sliding
+}
 
 local DashJumpSoundController = {}
 
@@ -36,6 +47,7 @@ local clock = 0
 -- One detector per root part. A new root (respawn) gets a fresh detector, whose first sample
 -- only takes a baseline, so respawning never plays the sound.
 local detectors: { [BasePart]: DashStartDetector.Detector } = {}
+local slideDetectors: { [BasePart]: SlideDetector } = {}
 -- AudioPlayer case only: the clock time until which the original stays unmuted.
 local unmutedUntil: { [BasePart]: number } = {}
 
@@ -46,13 +58,36 @@ local function getLength(timeLength: number, playbackSpeed: number): number
 	return Config.FallbackLength -- Not loaded yet, or unknown
 end
 
-local function playOnDash(root: BasePart)
+-- Call once per frame. True on the frame a new slide is seen. The first sample of a root part only
+-- takes a baseline, so a character that streams in mid-slide plays nothing.
+local function detectSlideStart(root: BasePart): boolean
+	local isSliding = root:GetAttribute(SLIDING_ATTRIBUTE) == true
+	local detector = slideDetectors[root]
+	if not detector then
+		slideDetectors[root] = {
+			wasSliding = isSliding,
+			lastSlidingAt = if isSliding then clock else -math.huge,
+		}
+		return false
+	end
+
+	local isNewSlide = isSliding
+		and not detector.wasSliding
+		and clock - detector.lastSlidingAt > MovementConfig.Slide.Cooldown * SLIDE_RESTART_FRACTION
+	detector.wasSliding = isSliding
+	if isSliding then
+		detector.lastSlidingAt = clock
+	end
+	return isNewSlide
+end
+
+local function playJumpSound(root: BasePart)
 	local found = root:FindFirstChild(JUMP_SOUND_NAME)
 	if found and found:IsA("Sound") then
 		-- A new Sound with the same settings. Clone() would return nil: RbxCharacterSounds makes
 		-- its sounds non-Archivable.
 		local copy = Instance.new("Sound")
-		copy.Name = DASH_COPY_NAME
+		copy.Name = JUMP_COPY_NAME
 		copy.Archivable = false
 		copy.SoundId = found.SoundId
 		copy.Volume = CharacterSoundMuter.GetUnmutedVolume(root, JUMP_SOUND_NAME) or found.Volume
@@ -92,8 +127,10 @@ local function onRenderStepped(deltaTime: number)
 				detectors[root] = detector
 			end
 			local dashStarted = DashStartDetector.Update(detector, root, clock)
-			if dashStarted and Config.PlayOnDash and isAlive(character) then
-				playOnDash(root)
+			local slideStarted = detectSlideStart(root)
+			local shouldPlay = (dashStarted and Config.PlayOnDash) or (slideStarted and Config.PlayOnSlide)
+			if shouldPlay and isAlive(character) then
+				playJumpSound(root)
 			end
 
 			local untilTime = unmutedUntil[root]
@@ -101,7 +138,7 @@ local function onRenderStepped(deltaTime: number)
 				unmutedUntil[root] = nil
 				untilTime = nil
 			end
-			-- Normal jumps stay silent, except while a dash plays the original (AudioPlayer case).
+			-- Normal jumps stay silent, except while a move plays the original (AudioPlayer case).
 			CharacterSoundMuter.SetMuted(root, JUMP_SOUND_NAME, MUTE_REASON, Config.SilenceJumps and untilTime == nil)
 		end
 	end
@@ -111,13 +148,14 @@ local function onRenderStepped(deltaTime: number)
 	for root in detectors do
 		if root.Parent == nil then
 			detectors[root] = nil
+			slideDetectors[root] = nil
 			unmutedUntil[root] = nil
 		end
 	end
 end
 
 function DashJumpSoundController.Start()
-	if started or not (Config.SilenceJumps or Config.PlayOnDash) then
+	if started or not (Config.SilenceJumps or Config.PlayOnDash or Config.PlayOnSlide) then
 		return
 	end
 	started = true
@@ -134,6 +172,7 @@ function DashJumpSoundController.Stop()
 		renderConnection = nil
 	end
 	table.clear(detectors)
+	table.clear(slideDetectors)
 	table.clear(unmutedUntil)
 	CharacterSoundMuter.ClearReason(JUMP_SOUND_NAME, MUTE_REASON)
 end

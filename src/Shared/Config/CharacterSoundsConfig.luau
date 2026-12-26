@@ -11,14 +11,16 @@ return table.freeze({
 		TailTime = 0.1,
 	}),
 
-	-- The jump sound belongs to the dash: normal jumps are silent, and a dash or jump-dash plays
-	-- the character's own jump sound from Roblox's RbxCharacterSounds. For every player's character.
+	-- The jump sound belongs to the dash and the slide: normal jumps are silent, and a dash,
+	-- jump-dash or slide plays the character's own jump sound from Roblox's RbxCharacterSounds
+	-- when it starts. For every player's character.
 	JumpSound = table.freeze({
 		SilenceJumps = true, -- false gives normal jumps their sound back
 		PlayOnDash = true,
+		PlayOnSlide = true, -- Same sound as the dash
 		-- Used when the sound's length is not known yet (not loaded).
 		FallbackLength = 0.6,
-		-- Extra time before the dash's copy of the sound is destroyed, after it ends.
+		-- Extra time before the copy of the sound is destroyed, after it ends.
 		CleanupMargin = 0.5,
 	}),
 })

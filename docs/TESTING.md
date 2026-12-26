@@ -49,7 +49,7 @@ Tests 15 to 26 cover the smooth movement change. They have not been run yet.
 | 25 | Start a **Local Server** test with 2 players and walk into each other | They pass through each other |
 | 26 | In **Studio Settings > Network**, add incoming replication lag of 0.2 s and repeat test 15 | Corrections are eased instead of snapping the camera |
 
-Tests 2 to 14 passed in Studio with one player on keyboard, except the 32 wall in test 12, which was not tried. Tests 2, 4 and 7 to 14 were run with the library's beta feature off. For test 1, the first-person view was confirmed but zooming out was not tried. Fernando reported on 2026-12-25 that it works, after being asked to check the dash online. Pending: gamepad. Touch has no sprint, dash or climb button yet.
+Tests 2 to 14 passed in Studio with one player on keyboard, except the 32 wall in test 12, which was not tried. Tests 2, 4 and 7 to 14 were run with the library's beta feature off. For test 1, the first-person view was confirmed but zooming out was not tried. Fernando reported on 2026-12-25 that it works, after being asked to check the dash online. Pending: gamepad. Touch has only the spike DASH button (see Touch DASH button below); no sprint, slide or climb button yet; see [TOUCH_CONTROLS.md](TOUCH_CONTROLS.md) for why the default jump button cannot climb and the plan.
 
 Tests 27 to 40 cover the fluid movement change (momentum, jump assists, gravity curve, faster climbing, speed field of view). They have not been run yet. That change also changed the expected results of tests 7, 8, 11, 12 and 17 to 20, so tests 2 to 26 must be run again.
 
@@ -167,23 +167,23 @@ Not yet run in Studio. The faster climb (`Climb.Speed` 20) and higher jump from 
 | W12 | While climbing, keep **Space** held and switch from **W** to **S** | The player jumps up and backward at once |
 | W13 | While climbing, keep **Space** held and switch from **W** to **A** or **D** | The player drops off the wall, with no backward jump |
 
-### Slide drag sound
+### Slide sound
 
-Not yet run in Studio. S1 to S9 need the uploaded sound in `SlideSoundConfig.SoundId` (steps in `README.md`).
+Not yet run in Studio. A slide plays the same sound as the dash. Values: `CharacterSoundsConfig.JumpSound` and `SlideSoundConfig`.
 
 | # | Test | Expected result |
 |---|---|---|
-| S1 | Sprint and press **V**, then keep running | The sound of cloth dragged over the floor, slowing down, and no steps during the slide; right after it, steps return at their normal volume |
-| S2 | Slide and jump during the slide | The drag stops with a short fade when leaving the ground |
-| S3 | Slide into a wall | The drag stops with the slide; steps are normal afterwards |
-| S4 | Slide ten times in a row, as often as the cooldown allows | No drag sound gets stuck, slides do not all sound identical, and steps are still at normal volume |
-| S5 | Reset the character in the middle of a slide | The drag stops; after respawning, steps and slides sound normal |
-| S6 | Start a **Local Server** test with 2 players. Each slides near the other, then farther away | Each hears the other's drag instead of steps, and it fades with distance |
-| S7 | In the same test, one player leaves in the middle of a slide | The drag stops; no errors in the other player's Output |
-| S8 | Walk, sprint and dash with **Q** | Normal steps, no drag |
-| S9 | Repeat S1 with incoming replication lag of 0.2 s (see test 26) | One drag per slide, without cuts or repeats |
-| S10 | Set `SoundId` to `""`, press **Play** and slide | One warning in Output that the id is empty; steps still play during the slide |
-| S11 | Set `SoundId` to an id the experience cannot use, press **Play** and slide | A warning that the sound could not load; steps still play during the slide |
+| S1 | Sprint and press **V**, then keep running | The dash sound plays once as the slide starts, with no cloth drag and no steps during the slide; right after it, steps return at their normal volume |
+| S2 | Slide and jump during the slide | One sound, at the start of the slide; the jump is silent |
+| S3 | Slide into a wall | One sound; steps are normal afterwards |
+| S4 | Slide ten times in a row, as often as the cooldown allows | Exactly one sound per slide, and steps are still at normal volume |
+| S5 | Reset the character in the middle of a slide | Nothing plays on respawn; steps and slides then sound normal |
+| S6 | Start a **Local Server** test with 2 players. Each slides near the other, then farther away | Each hears the other's dash sound instead of steps, and it fades with distance |
+| S7 | In the same test, one player leaves in the middle of a slide | No errors in the other player's Output |
+| S8 | Dash with **Q**, then slide with **V** | The same sound at the same volume for both |
+| S9 | Repeat S1 with incoming replication lag of 0.2 s (see test 26) | One sound per slide, never doubled |
+| S10 | Press **V** while walking, standing still and during the cooldown | No sound when no slide happens |
+| S11 | Set `JumpSound.PlayOnSlide` to `false`, press **Play** and slide | A silent slide without steps; the dash still sounds |
 
 ### Mouse cursor
 
@@ -221,3 +221,30 @@ Not yet run in Studio.
 | A19 | Hold **W** and **D** and press **Q** | A mix of the pounce and the right-dash pose |
 | A20 | Sprint and dash ten times in a row, on the ground and with jump-dashes | The arms never blink out during the dash or the pose |
 | A21 | Jump, hold **D** and press **Q** in the air, then the same holding **W** | The right-dash pose, then the pounce, shows over the air pose for about 0.2 s, then eases back to the air pose |
+
+### Touch DASH button (spike)
+
+Not yet run in Studio. Throwaway test of how a touch button can drive `DashAction` under Server Authority. Code: `TouchInputSpikeController`; switch in `TouchInputSpikeConfig.Mode`. Only the dash has a touch button; sprint, slide and climb do not.
+
+Setup:
+
+1. In `TouchInputSpikeConfig`, set `Mode = "UIButtonBinding"` (approach A) for the first run.
+2. In Studio, open the **Test** tab and click **Device** (Device Emulator). Pick a phone such as **iPhone 14** or **Samsung Galaxy S20**, in landscape. The emulator makes `UserInputService.TouchEnabled` true, and mouse clicks count as touches.
+3. Start with **Play** (one player), and open **Output**. Repeat T1 to T7 later with **Test > Clients and Servers > Local Server** and 1 player, which runs a real separate server.
+4. Press **Ctrl+Shift+F6** to open the Server Authority visualizer.
+
+| # | Test | Expected result |
+|---|---|---|
+| T1 | Press **Play** with the emulator on | Output shows `[TouchInputSpike] Mode A: added an InputBinding with UIButton under DashAction`; a round `DASH` button, the same size as the jump button, sits in the same row just left of it; no warnings |
+| T2 | Walk with the on-screen thumbstick and tap **DASH** | The button turns dark red while held. Output shows `DashAction state on client: true`, then `false` on release. The character dashes forward (same burst as test 57), the speed lines and field of view kick play, and the bottom-center bar empties and refills over 0.8 s |
+| T3 | Watch the visualizer during T2, and repeat the dash ten times | Prediction success stays high, and the character is never pulled back to where it started the dash. A pull back means the server did not see the press (the client predicted a dash the server never ran) |
+| T4 | Tap **DASH** twice within half a second | Only the first tap dashes |
+| T5 | Jump with the jump button and tap **DASH** in the air | A jump-dash; the bar greys out until landing |
+| T6 | Press **DASH**, slide the finger off the button, then lift it | Output shows `false` once the finger lifts; the dash does not repeat |
+| T7 | Reset the character and tap **DASH** after respawn | The button still works |
+| T8 | Turn the emulator off (desktop) and press **Play** | No DASH button and no `[TouchInputSpike]` lines; **Q** still dashes |
+| T9 | Set `Mode = "ScriptableFire"` (approach B) and repeat T1 to T7 | T1 shows `Mode B: added a Scriptable InputBinding under DashAction`. Same results otherwise. A `Fire(...) failed` warning means approach B does not work |
+| T10 | With each mode, add incoming replication lag of 0.2 s (see test 26) and repeat T2 and T3 | The dash still happens once per tap, with no rollback |
+| T11 | Look at the two buttons on a small phone, a large phone and a tablet, in landscape and portrait | DASH is the same size as the jump button, in the same row, just left of it with a clear gap (they never touch); neither covers the center of the view or the thumbstick; rotating the device moves DASH with the jump button |
+
+Write down for each mode: does the client log the state change (T2), does the character dash (T2), and is there a rollback (T3). Client state changes plus a rollback mean the client-side binding is not sent to the server; then use the fallback: an `InputContext` built in edit mode under `ReplicatedStorage` with Touch bindings pointing at a button in `StarterGui` (as in Roblox's Input Action System guide), cloned under each Player by the server. Check then that the binding follows the button's copy in `PlayerGui`, not the `StarterGui` original.

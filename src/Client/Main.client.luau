@@ -2,6 +2,7 @@
 -- Client entry point. Starts controllers in an explicit order; holds no game logic.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 -- Shared modules require their children directly, so wait until everything has replicated.
 if not game:IsLoaded() then
@@ -20,6 +21,7 @@ local FirstPersonArmsController = require(script.Parent.Controllers.FirstPersonA
 local SlideCameraController = require(script.Parent.Controllers.SlideCameraController)
 local SlideSoundController = require(script.Parent.Controllers.SlideSoundController)
 local SpeedFovController = require(script.Parent.Controllers.SpeedFovController)
+local TouchInputSpikeController = require(script.Parent.Controllers.TouchInputSpikeController)
 
 Simulation.Start()
 CursorController.Start()
@@ -32,5 +34,9 @@ DashCooldownController.Start()
 DashSpeedLinesController.Start()
 DashFootstepsController.Start()
 DashJumpSoundController.Start()
+-- Throwaway phase 1 spike: on-screen DASH button. Touch devices only.
+if UserInputService.TouchEnabled then
+	TouchInputSpikeController.Start()
+end
 
 print(string.format("[%s] Client started (v%s)", GameConfig.Name, GameConfig.Version))
