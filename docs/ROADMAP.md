@@ -5,7 +5,7 @@ Phases run in this order. Each ends with a working, tested result, and the next 
 | Phase | Goal | Status |
 |---|---|---|
 | 0 | Technical foundations and Rojo setup | Done |
-| 1 | Character and movement | In progress |
+| 1 | Character and movement | Done |
 | 2 | Multiplayer and roles: several players in one server, survivor and monster roles, the monster moving with its own values | Not started |
 | 3 | Monster abilities, one monster first: slower climbing, breaking obstacles, grab and kill | Not started |
 | 4 | Captures and ragdoll | Not started |
