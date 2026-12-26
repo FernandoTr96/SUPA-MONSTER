@@ -22,6 +22,7 @@ local CharacterSoundsConfig = require(ReplicatedStorage.Shared.Config.CharacterS
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local CharacterSoundMuter = require(script.Parent.Parent.Utility.CharacterSoundMuter)
 local DashStartDetector = require(script.Parent.Parent.Utility.DashStartDetector)
+local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
 local JUMP_SOUND_NAME = "Jumping" -- Set by RbxCharacterSounds
 local JUMP_COPY_NAME = "MoveJumpSound"
@@ -61,7 +62,7 @@ end
 -- Call once per frame. True on the frame a new slide is seen. The first sample of a root part only
 -- takes a baseline, so a character that streams in mid-slide plays nothing.
 local function detectSlideStart(root: BasePart): boolean
-	local isSliding = root:GetAttribute(SLIDING_ATTRIBUTE) == true
+	local isSliding = MovementState.Get(root, SLIDING_ATTRIBUTE) == true
 	local detector = slideDetectors[root]
 	if not detector then
 		slideDetectors[root] = {

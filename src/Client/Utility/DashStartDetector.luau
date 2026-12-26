@@ -1,5 +1,5 @@
 --!strict
--- Detects the start of a dash (ground or jump-dash) from a character's root part attributes.
+-- Detects the start of a dash (ground or jump-dash) from a character's movement state.
 -- Client-only and read-only: it never writes movement state.
 --
 -- A new dash raises DashCooldownLeft from about 0 to a full MovementConfig.Dash.Cooldown. Smaller
@@ -14,8 +14,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
--- Root part attribute written by the Dash simulation module. Read only.
+-- Written by the Dash simulation module (MovementState). Read only.
 local DASH_COOLDOWN_LEFT_ATTRIBUTE = "DashCooldownLeft"
 -- Fraction of the cooldown the attribute must rise by, and the minimum time between two starts.
 -- Half of a full cooldown is well above correction noise and below a real dash's jump.
@@ -44,7 +45,7 @@ end
 -- Call once per frame. `now` is any clock that only moves forward, in seconds. Returns true on
 -- the frame a new dash is seen. The first sample after new() or Reset() never counts.
 function DashStartDetector.Update(detector: Detector, root: BasePart, now: number): boolean
-	local cooldownLeft = root:GetAttribute(DASH_COOLDOWN_LEFT_ATTRIBUTE)
+	local cooldownLeft = MovementState.Get(root, DASH_COOLDOWN_LEFT_ATTRIBUTE)
 	if typeof(cooldownLeft) ~= "number" then
 		return false
 	end

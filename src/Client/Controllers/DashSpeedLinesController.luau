@@ -1,7 +1,7 @@
 --!strict
 -- Speed lines when the local character starts a dash or jump-dash: thin streaks around the edges
 -- of the screen shoot outward and fade, as if the world rushes past. Client-only and visual.
--- It reads the dash start from root part attributes (DashStartDetector) and never writes
+-- It reads the dash start from the movement state (DashStartDetector) and never writes
 -- movement state, so rollbacks and resimulation never replay it.
 --
 -- The streaks are plain Frames, so no image asset is needed. Each one is rotated to point away

@@ -9,12 +9,13 @@
 -- untouched, so a dash jump keeps its speed.
 -- In the air (jump-dash) one dash is allowed per jump: a single push of Dash.AirImpulse with a
 -- short hop, no burst. Landing gives it back. Both dashes share the cooldown.
--- All state lives in attributes on the root part, so a resimulated step gives the same result.
+-- All state lives in attributes (MovementState), so a resimulated step gives the same result.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local Momentum = require(script.Parent.Momentum)
+local MovementState = require(script.Parent.MovementState)
 
 local DASHING_ATTRIBUTE = "IsDashing"
 -- Read by FirstPersonArmsController to play the dash reach: it jumps to a full cooldown when a
@@ -33,7 +34,7 @@ export type DashState = {
 }
 
 local function readNumber(root: BasePart, name: string): number
-	return (root:GetAttribute(name) :: number?) or 0
+	return (MovementState.Get(root, name) :: number?) or 0
 end
 
 local function flatten(vector: Vector3): Vector3
@@ -50,7 +51,7 @@ local function getStartDirection(root: BasePart, state: DashState): Vector3
 end
 
 function Dash.IsDashing(root: BasePart): boolean
-	return root:GetAttribute(DASHING_ATTRIBUTE) == true
+	return MovementState.Get(root, DASHING_ATTRIBUTE) == true
 end
 
 function Dash.Simulate(humanoid: Humanoid, root: BasePart, state: DashState, deltaTime: number)
@@ -58,13 +59,13 @@ function Dash.Simulate(humanoid: Humanoid, root: BasePart, state: DashState, del
 	local velocity = root.AssemblyLinearVelocity
 	local horizontalSpeed = flatten(velocity).Magnitude
 
-	local wasHeld = root:GetAttribute("DashWasHeld") == true
+	local wasHeld = MovementState.Get(root, "DashWasHeld") == true
 	local isDashing = Dash.IsDashing(root)
 	local cooldownLeft = math.max(readNumber(root, COOLDOWN_ATTRIBUTE) - deltaTime, 0)
 	local timeLeft = readNumber(root, "DashTimeLeft")
 	local speed = readNumber(root, "DashSpeed")
-	local direction = (root:GetAttribute("DashDirection") :: Vector3?) or Vector3.zero
-	local airDashUsed = not state.isGrounded and root:GetAttribute("AirDashUsed") == true
+	local direction = (MovementState.Get(root, "DashDirection") :: Vector3?) or Vector3.zero
+	local airDashUsed = not state.isGrounded and MovementState.Get(root, "AirDashUsed") == true
 
 	local justStarted = false
 	local pressed = state.isDashHeld and not wasHeld and state.canStart and cooldownLeft <= 0
@@ -101,13 +102,13 @@ function Dash.Simulate(humanoid: Humanoid, root: BasePart, state: DashState, del
 		end
 	end
 
-	root:SetAttribute(DASHING_ATTRIBUTE, isDashing)
-	root:SetAttribute("DashWasHeld", state.isDashHeld)
-	root:SetAttribute(COOLDOWN_ATTRIBUTE, cooldownLeft)
-	root:SetAttribute("DashTimeLeft", if isDashing then timeLeft else 0)
-	root:SetAttribute("DashSpeed", if isDashing then speed else 0)
-	root:SetAttribute("DashDirection", if isDashing then direction else Vector3.zero)
-	root:SetAttribute("AirDashUsed", airDashUsed)
+	MovementState.Set(root, DASHING_ATTRIBUTE, isDashing)
+	MovementState.Set(root, "DashWasHeld", state.isDashHeld)
+	MovementState.Set(root, COOLDOWN_ATTRIBUTE, cooldownLeft)
+	MovementState.Set(root, "DashTimeLeft", if isDashing then timeLeft else 0)
+	MovementState.Set(root, "DashSpeed", if isDashing then speed else 0)
+	MovementState.Set(root, "DashDirection", if isDashing then direction else Vector3.zero)
+	MovementState.Set(root, "AirDashUsed", airDashUsed)
 end
 
 return Dash

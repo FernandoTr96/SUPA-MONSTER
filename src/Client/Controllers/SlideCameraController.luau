@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
 local BIND_NAME = "SlideCamera"
 -- Same slot as CameraSmoothingController and SpeedFovController (each adds its own change to
@@ -43,7 +44,7 @@ local function onRenderStep(deltaTime: number)
 		return
 	end
 
-	local target = if root:GetAttribute(SLIDING_ATTRIBUTE) == true then 1 else 0
+	local target = if MovementState.Get(root, SLIDING_ATTRIBUTE) == true then 1 else 0
 	if config.CameraSmoothTime > 0 then
 		slideBlend = target + (slideBlend - target) * math.exp(-deltaTime / config.CameraSmoothTime)
 	else

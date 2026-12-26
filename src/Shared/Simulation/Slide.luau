@@ -5,13 +5,14 @@
 -- a speed boost that bleeds off through friction, with only slight steering. The slide ends when
 -- it slows to EndSpeed, after MaxDuration, or when the player leaves the ground. Jumping out of a
 -- slide therefore keeps its speed, and Momentum carries it on from there.
--- All state lives in attributes on the root part, so a resimulated step gives the same result.
+-- All state lives in attributes (MovementState), so a resimulated step gives the same result.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local Momentum = require(script.Parent.Momentum)
 local Steering = require(script.Parent.Steering)
+local MovementState = require(script.Parent.MovementState)
 
 local SLIDING_ATTRIBUTE = "IsSliding"
 
@@ -26,7 +27,7 @@ export type SlideState = {
 }
 
 local function readNumber(root: BasePart, name: string): number
-	return (root:GetAttribute(name) :: number?) or 0
+	return (MovementState.Get(root, name) :: number?) or 0
 end
 
 local function flatten(vector: Vector3): Vector3
@@ -34,7 +35,7 @@ local function flatten(vector: Vector3): Vector3
 end
 
 function Slide.IsSliding(root: BasePart): boolean
-	return root:GetAttribute(SLIDING_ATTRIBUTE) == true
+	return MovementState.Get(root, SLIDING_ATTRIBUTE) == true
 end
 
 function Slide.Simulate(humanoid: Humanoid, root: BasePart, state: SlideState, deltaTime: number)
@@ -42,12 +43,12 @@ function Slide.Simulate(humanoid: Humanoid, root: BasePart, state: SlideState, d
 	local velocity = root.AssemblyLinearVelocity
 	local horizontalSpeed = flatten(velocity).Magnitude
 
-	local wasHeld = root:GetAttribute("SlideWasHeld") == true
+	local wasHeld = MovementState.Get(root, "SlideWasHeld") == true
 	local isSliding = Slide.IsSliding(root)
 	local cooldownLeft = math.max(readNumber(root, "SlideCooldownLeft") - deltaTime, 0)
 	local timeLeft = readNumber(root, "SlideTimeLeft")
 	local speed = readNumber(root, "SlideSpeed")
-	local direction = (root:GetAttribute("SlideDirection") :: Vector3?) or Vector3.zero
+	local direction = (MovementState.Get(root, "SlideDirection") :: Vector3?) or Vector3.zero
 
 	local pressed = state.isSlideHeld and not wasHeld
 	local justStarted = false
@@ -90,12 +91,12 @@ function Slide.Simulate(humanoid: Humanoid, root: BasePart, state: SlideState, d
 		end
 	end
 
-	root:SetAttribute(SLIDING_ATTRIBUTE, isSliding)
-	root:SetAttribute("SlideWasHeld", state.isSlideHeld)
-	root:SetAttribute("SlideCooldownLeft", cooldownLeft)
-	root:SetAttribute("SlideTimeLeft", if isSliding then timeLeft else 0)
-	root:SetAttribute("SlideSpeed", if isSliding then speed else 0)
-	root:SetAttribute("SlideDirection", if isSliding then direction else Vector3.zero)
+	MovementState.Set(root, SLIDING_ATTRIBUTE, isSliding)
+	MovementState.Set(root, "SlideWasHeld", state.isSlideHeld)
+	MovementState.Set(root, "SlideCooldownLeft", cooldownLeft)
+	MovementState.Set(root, "SlideTimeLeft", if isSliding then timeLeft else 0)
+	MovementState.Set(root, "SlideSpeed", if isSliding then speed else 0)
+	MovementState.Set(root, "SlideDirection", if isSliding then direction else Vector3.zero)
 end
 
 return Slide

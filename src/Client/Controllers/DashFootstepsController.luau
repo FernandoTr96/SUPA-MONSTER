@@ -1,6 +1,6 @@
 --!strict
 -- Silences footsteps while a character dashes. Client-only and cosmetic: it reads the IsDashing
--- attribute the simulation writes on every character's root part and never changes movement.
+-- attribute the simulation writes for every character and never changes movement.
 -- It runs for every player, so other players' dashes are silent too.
 --
 -- The state is read once per rendered frame, after any rollback of the simulation, so a
@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local CharacterSoundsConfig = require(ReplicatedStorage.Shared.Config.CharacterSoundsConfig)
 local CharacterSoundMuter = require(script.Parent.Parent.Utility.CharacterSoundMuter)
+local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
 local MUTE_REASON = "Dash"
 local FOOTSTEPS_NAME = "Running" -- Footsteps, set by RbxCharacterSounds
@@ -29,7 +30,7 @@ local clock = 0
 local mutedUntil: { [BasePart]: number } = {}
 
 local function isDashing(character: Model, root: BasePart): boolean
-	if root:GetAttribute(DASHING_ATTRIBUTE) ~= true then
+	if MovementState.Get(root, DASHING_ATTRIBUTE) ~= true then
 		return false
 	end
 	-- Do not depend on the simulation to clear the attribute of a dead character.

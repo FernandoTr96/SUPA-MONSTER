@@ -1,6 +1,6 @@
 --!strict
 -- Silences footsteps while a character slides. Client-only and cosmetic: it reads the IsSliding
--- attribute the simulation writes on every character's root part and never changes movement.
+-- attribute the simulation writes for every character and never changes movement.
 -- It runs for every player, so other players' slides have no footsteps either.
 --
 -- The sound that marks the start of a slide is the same one a dash plays. DashJumpSoundController
@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local SlideSoundConfig = require(ReplicatedStorage.Shared.Config.SlideSoundConfig)
 local CharacterSoundMuter = require(script.Parent.Parent.Utility.CharacterSoundMuter)
+local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
 local MUTE_REASON = "Slide"
 local FOOTSTEPS_NAME = "Running" -- Footsteps, set by RbxCharacterSounds
@@ -29,7 +30,7 @@ local clock = 0
 local mutedUntil: { [BasePart]: number } = {}
 
 local function isSliding(character: Model, root: BasePart): boolean
-	if root:GetAttribute(SLIDING_ATTRIBUTE) ~= true then
+	if MovementState.Get(root, SLIDING_ATTRIBUTE) ~= true then
 		return false
 	end
 	-- Do not depend on the simulation to clear the attribute of a dead character.

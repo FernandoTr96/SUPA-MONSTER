@@ -5,12 +5,13 @@
 -- - Jump buffer: a press just before landing jumps as soon as the player lands.
 -- - Short hops: letting go of jump while rising cuts the jump.
 -- - A gravity curve: rise, a short hang at the top, a quicker fall and a top fall speed.
--- State lives in attributes on the root part, so a resimulated step gives the same result.
+-- State lives in attributes (MovementState), so a resimulated step gives the same result.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local JumpPhysics = require(script.Parent.JumpPhysics)
+local MovementState = require(script.Parent.MovementState)
 
 -- Upward speed, as a fraction of the takeoff speed, above which the player counts as already
 -- jumping. Coyote and buffered jumps never fire above it, so they cannot stack on a real jump.
@@ -26,7 +27,7 @@ export type JumpState = {
 }
 
 local function readNumber(root: BasePart, name: string): number
-	return (root:GetAttribute(name) :: number?) or 0
+	return (MovementState.Get(root, name) :: number?) or 0
 end
 
 -- Sets the upward speed of a jump. Sets rather than adds, so it can never double a jump.
@@ -39,12 +40,12 @@ function JumpControl.Simulate(root: BasePart, state: JumpState, deltaTime: numbe
 	local takeoffSpeed = JumpPhysics.GetTakeoffSpeed()
 	local maxAssistSpeed = takeoffSpeed * ALREADY_JUMPING_FRACTION
 
-	local wasHeld = root:GetAttribute("JumpWasHeld") == true
+	local wasHeld = MovementState.Get(root, "JumpWasHeld") == true
 	local pressed = state.isJumpHeld and not wasHeld
 	local airTime = readNumber(root, "AirTime")
 	local groundedTime = readNumber(root, "GroundedTime")
 	local bufferLeft = math.max(readNumber(root, "JumpBufferLeft") - deltaTime, 0)
-	local canCut = root:GetAttribute("JumpCanCut") == true
+	local canCut = MovementState.Get(root, "JumpCanCut") == true
 
 	local velocity = root.AssemblyLinearVelocity
 	local startVelocity = velocity
@@ -109,11 +110,11 @@ function JumpControl.Simulate(root: BasePart, state: JumpState, deltaTime: numbe
 	if velocity ~= startVelocity then
 		root.AssemblyLinearVelocity = velocity
 	end
-	root:SetAttribute("JumpWasHeld", state.isJumpHeld)
-	root:SetAttribute("AirTime", airTime)
-	root:SetAttribute("GroundedTime", groundedTime)
-	root:SetAttribute("JumpBufferLeft", bufferLeft)
-	root:SetAttribute("JumpCanCut", canCut)
+	MovementState.Set(root, "JumpWasHeld", state.isJumpHeld)
+	MovementState.Set(root, "AirTime", airTime)
+	MovementState.Set(root, "GroundedTime", groundedTime)
+	MovementState.Set(root, "JumpBufferLeft", bufferLeft)
+	MovementState.Set(root, "JumpCanCut", canCut)
 end
 
 return JumpControl

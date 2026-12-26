@@ -14,6 +14,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local MovementState = require(script.Parent.MovementState)
 
 local MOVE_SPEED_ATTRIBUTE = "MoveSpeed"
 
@@ -30,7 +31,7 @@ function Momentum.Simulate(humanoid: Humanoid, root: BasePart, isSprinting: bool
 	local ground = MovementConfig.Ground
 	local config = MovementConfig.Momentum
 	local horizontalSpeed = getHorizontalSpeed(root)
-	local previous = (root:GetAttribute(MOVE_SPEED_ATTRIBUTE) :: number?) or ground.WalkSpeed
+	local previous = (MovementState.Get(root, MOVE_SPEED_ATTRIBUTE) :: number?) or ground.WalkSpeed
 
 	local moveSpeed: number
 	if isGrounded then
@@ -50,7 +51,7 @@ end
 -- Sets the target speed directly, for mechanics such as the slide that drive the speed
 -- themselves. Simulate carries on from this value on the next step.
 function Momentum.SetSpeed(humanoid: Humanoid, root: BasePart, moveSpeed: number)
-	root:SetAttribute(MOVE_SPEED_ATTRIBUTE, moveSpeed)
+	MovementState.Set(root, MOVE_SPEED_ATTRIBUTE, moveSpeed)
 	humanoid.WalkSpeed = moveSpeed
 end
 

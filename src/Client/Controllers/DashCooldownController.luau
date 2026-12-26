@@ -9,9 +9,10 @@ local RunService = game:GetService("RunService")
 
 local HudConfig = require(ReplicatedStorage.Shared.Config.HudConfig)
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
 local GUI_NAME = "DashIndicator"
--- Root part attributes written by PlayerMovement. Read only.
+-- Written by the simulation (MovementState). Read only.
 local DASH_COOLDOWN_LEFT_ATTRIBUTE = "DashCooldownLeft"
 local AIR_DASH_USED_ATTRIBUTE = "AirDashUsed"
 
@@ -90,13 +91,13 @@ local function update(deltaTime: number)
 	end
 	container.Visible = true
 
-	local cooldownLeft = root:GetAttribute(DASH_COOLDOWN_LEFT_ATTRIBUTE)
+	local cooldownLeft = MovementState.Get(root, DASH_COOLDOWN_LEFT_ATTRIBUTE)
 	local cooldown = MovementConfig.Dash.Cooldown
 	local charge = 1
 	if typeof(cooldownLeft) == "number" and cooldown > 0 then
 		charge = 1 - math.clamp(cooldownLeft / cooldown, 0, 1)
 	end
-	local airDashSpent = root:GetAttribute(AIR_DASH_USED_ATTRIBUTE) == true
+	local airDashSpent = MovementState.Get(root, AIR_DASH_USED_ATTRIBUTE) == true
 	local ready = charge >= 1 and not airDashSpent
 
 	if ready and not wasReady then

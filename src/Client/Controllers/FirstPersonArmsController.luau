@@ -18,6 +18,7 @@ local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local CameraSmoothingController = require(script.Parent.CameraSmoothingController)
 local SlideCameraController = require(script.Parent.SlideCameraController)
 local DashStartDetector = require(script.Parent.Parent.Utility.DashStartDetector)
+local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
 local RENDER_STEP_NAME = "FirstPersonArms"
 -- After the camera has moved this frame and CameraSmoothingController and SlideCameraController
@@ -25,7 +26,7 @@ local RENDER_STEP_NAME = "FirstPersonArms"
 local RENDER_PRIORITY = Enum.RenderPriority.Camera.Value + 3
 local MODEL_NAME = "FirstPersonArms"
 
--- Root part attributes written by PlayerMovement. Read only.
+-- Written by the simulation (MovementState). Read only.
 local CLIMBING_ATTRIBUTE = "IsClimbing"
 local SLIDING_ATTRIBUTE = "IsSliding"
 local DASHING_ATTRIBUTE = "IsDashing"
@@ -260,7 +261,7 @@ end
 local function updateDashDirection(root: BasePart, dashing: boolean, airDashing: boolean, yaw: number)
 	local direction: unknown = nil
 	if dashing then
-		direction = root:GetAttribute(DASH_DIRECTION_ATTRIBUTE)
+		direction = MovementState.Get(root, DASH_DIRECTION_ATTRIBUTE)
 	elseif airDashing then
 		local velocity = root.AssemblyLinearVelocity
 		direction = Vector3.new(velocity.X, 0, velocity.Z)
@@ -392,9 +393,9 @@ local function onRenderStep(deltaTime: number)
 	local velocity = root.AssemblyLinearVelocity
 	local groundSpeed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	local grounded = isGrounded(character, humanoid)
-	local climbing = root:GetAttribute(CLIMBING_ATTRIBUTE) == true
-	local sliding = root:GetAttribute(SLIDING_ATTRIBUTE) == true
-	local dashing = root:GetAttribute(DASHING_ATTRIBUTE) == true
+	local climbing = MovementState.Get(root, CLIMBING_ATTRIBUTE) == true
+	local sliding = MovementState.Get(root, SLIDING_ATTRIBUTE) == true
+	local dashing = MovementState.Get(root, DASHING_ATTRIBUTE) == true
 	local sprintBlend = getSprintBlend(groundSpeed)
 
 	-- Advance the gaits by distance, so the hands keep pace with the ground, up to a top rate.
