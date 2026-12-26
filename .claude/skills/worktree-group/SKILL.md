@@ -15,6 +15,7 @@ Follow these steps in order. Stop at the first step that fails, show the exact e
 
 1. **Find the repo root.** Run `git rev-parse --show-toplevel`. Call the result `<root>`.
    The repo lives under OneDrive in a path with spaces: quote every path in every command.
+   Run everything from `<root>` and reach the worktrees with `git -C "<path>"`. Never `cd` into `.trees/`: on Windows a shell inside a folder stops it from being deleted.
 
 2. **List the worktrees.** Run `git worktree list --porcelain`.
    Keep only the entries whose path is inside `<root>/.trees/`. For each, note the path and the branch (`refs/heads/...`).
@@ -48,7 +49,7 @@ Follow these steps in order. Stop at the first step that fails, show the exact e
    If a check fails, fix it with a new commit on `<name>`, or stop and report.
 
 9. **Clean up.** Only when steps 5-8 all succeeded for every branch. For each worktree from step 2:
-   - `git worktree remove "<path>"` (no `--force`). It fails if the folder still has uncommitted or untracked files, which protects work. On Windows it also fails if a program holds a file open: tell Fernando to stop Rojo in that worktree (`Stop-Process -Name rojo`) and close editors there, then retry once.
+   - `git worktree remove "<path>"` (no `--force`). It fails if the folder still has uncommitted or untracked files, which protects work. On Windows it also fails if a program holds a file open: tell Fernando to stop Rojo in that worktree (`Stop-Process -Name rojo`) and close editors there, then retry once. If the worktree is no longer in `git worktree list` and its folder is empty, go on: step 10 removes the folder.
    - `git branch -d "<branch>"` (lowercase `-d`). It refuses an unmerged branch, which protects work. If it refuses, stop and report; never switch to `-D`.
    Then run `git worktree prune` and `git worktree list` to confirm.
    Skipped entries from step 2 stay as they are.
@@ -56,7 +57,7 @@ Follow these steps in order. Stop at the first step that fails, show the exact e
 10. **Remove the `.trees` folder.** Only after the cleanup above succeeded. Use `rmdir`, which deletes only empty folders, so it can never delete work:
     - For each worktree path from step 2 that still exists (git can unregister a worktree and empty its folder but fail to delete it), run `rmdir "<path>"`.
     - Then run `rmdir "<root>/.trees"`.
-    - If `rmdir` says a folder is busy or permission is denied, something holds it open: tell Fernando to stop Rojo (`Stop-Process -Name rojo`) and close terminals and editors in that folder, then retry once.
+    - If `rmdir` says a folder is busy or permission is denied, something holds it open, often only for a moment. Retry every 5 seconds for up to 1 minute. If it still fails, tell Fernando to stop Rojo (`Stop-Process -Name rojo`) and close terminals, editors and Claude sessions in that folder, and retry when he says it is done.
     - If `rmdir` says a folder is not empty, stop: keep it and list what is inside. Never delete its contents. This is expected when step 2 skipped a worktree, which lives inside `.trees`.
     - Confirm with `ls "<root>"` that `.trees` is gone, or report why it stays.
 
