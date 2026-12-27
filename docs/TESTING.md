@@ -275,7 +275,7 @@ Developer test matches and roles, not yet run in Studio:
 |---|---|---|
 | D1 | In the lobby, look at the wall on the right | A **DEV TEST** sign with a red block. **E** opens its panel |
 | D2 | Start with Test area, survivor and 3 bots | You go straight to the movement test area, standing on solid ground. One large dark bot chases you, two wander and run from it |
-| D3 | Let the monster bot reach you | It grabs you, carries you for 5 seconds and lets go (see G9) |
+| D3 | Let the monster bot reach you | It grabs you, carries you for 5 seconds and throws you (see G9 and H9) |
 | D4 | Press **M** and choose **Be monster** | You respawn larger and dark. All bots become survivors and run from you |
 | D5 | As the monster, run, turn and climb. Press Q and V | Faster than a survivor, wider turns, slower climbing. No dash or slide, and no dash bar. No camera shake, and the feet do not sink or float. You are about 13 studs tall and see from head height |
 | D5b | As a survivor, let the monster bot come close, then get away from it | Breathing starts faint at about 90 studs, gets louder and faster as it approaches, and fades as you escape. You hear no footsteps from the monster |
@@ -329,13 +329,42 @@ Grab and release, not yet run in Studio. **E** or gamepad **X**, only as the mon
 | G6 | Chase a survivor bot at a sprint and press **E** as you reach it | You grab it without slowing down. After the release it runs away again |
 | G7 | Hold it and walk against a wall, then release | It is not released inside or behind the wall |
 | G8 | Press **E** as a survivor | Nothing |
-| G9 | **DEV TEST** as a survivor with a bot as the monster, and let it reach you | Your view turns to the monster's face, close up. You can look around, up to 80 degrees to each side, and turn with it. Looking down you see its hand around you. No camera shake. After 5 seconds you drop and can move and dash |
+| G9 | **DEV TEST** as a survivor with a bot as the monster, and let it reach you | Your view turns to the monster's face, close up. You can look around, up to 80 degrees to each side, and turn with it. Looking down you see its hand around you. No camera shake. After 5 seconds it throws you; once you land you can move and dash, if you survived. Set `DevConfig.Bot.Grab.Throws` to false to be dropped instead |
 | G10 | While held, press every movement key, and keep **Space** and **Q** held at the release | You cannot move while held. The held keys do nothing until pressed again |
 | G11 | **Local Server** with 3 players: one grabs, one is held, one watches | The one watching sees the monster's right arm stretched out, its hand closed around the monkey, and the monkey facing the monster. All three agree on who is held and when |
 | G12 | Same, with 0.1 s of incoming replication lag and **Ctrl+Shift+F6** open, on the held player's window | The view stays smooth. Some corrections are expected while held; they stop after the release |
 | G13 | While holding: reset the held player, then the monster. Close the held player's window, then the monster's | The other one is free each time, with a normal body, arms and camera |
 | G14 | While holding: **M** and **Be survivor**, **Random monster**, **Remove bot** until the held one is gone, **End match** | Nobody stays in the hand, and nothing is left floating |
 | G15 | Watch the server and client Output during all of the above | No errors, in particular none about access inside the simulation |
+
+Throw, not yet run in Studio. Hold **F** or gamepad **R1** while holding a monkey, let go to throw:
+
+| # | Test | Expected result |
+|---|---|---|
+| H1 | **DEV TEST** as the monster, **Bring still bot**, grab it, look at a far wall and tap **F** | A short throw toward where you look. It loses some health, stands up and stays there |
+| H2 | Same, holding **F** for over a second | The hand pulls back and trembles. On release the monkey flies far and fast and dies on the wall or floor. Its body stays there, and a new still bot comes a few seconds later |
+| H3 | Throw up, down, to a side while running, and right next to a wall | It goes where the view points, never through a wall or the floor. **If it always flies straight ahead of the body, ignoring up and down, the aim does not reach the server** |
+| H4 | In the server view, set the `Health` of `Workspace.StillBot.Humanoid` to 10, grab it and tap **F** | It dies from the weak throw |
+| H5 | Throw a monkey at another one, at full charge and at about half | Full: the one that is hit dies. Half: it is knocked away and hurt. The thrown one is hurt too and flies on, slower |
+| H6 | Throw at a group of bots, and at a bot behind a thin wall | Each bot is hit at most once per throw. The one behind the wall is not hit |
+| H7 | Start charging and press **E**. Hold **F** first and then grab | It drops without a throw. Nothing is charged until **F** is pressed again |
+| H8 | Press **F** as a survivor, and as the monster with an empty hand | Nothing |
+| H9 | As a survivor, let the monster bot throw you, several times | You fly in first person, cannot steer, and can move after landing. Hard throws kill you. No bounce back to the hand |
+| H10 | **Local Server** with 3 players, with 0.1 s of incoming replication lag: throw one player at the other | All three agree on who was hit and who died. One small correction is expected for each of the two |
+| H11 | **End match**, reset or close a window while someone is in the air | Nobody stays limp or unable to move, and there are no errors |
+| H12 | Throw a monkey out of the map | It comes back to a spawn without dying from the return |
+| H13 | Grab a monkey, then hold **F**, let go, and grab again and drop it with **E** | **F** "Hold to throw" shows only while you hold it. While charging it says "Release to throw" and a crosshair appears in the middle, closing until it turns red at full charge. Both go away on the throw or the drop. With a gamepad in use it shows **R1** |
+| H14 | Aim the crosshair at a spot on a wall about 40 studs away, at full charge, then at a nearby one with a tap | The monkey hits close to that spot |
+| H15 | Throw at full charge against a wall, a low crate, the edge of a ceiling and the floor, so that it dies | A loose body flies off what it hit, tumbles and bounces, then lies still. No part goes through the wall or the floor, except hands and arms a little |
+| H16 | Tap **F** at a low crate and at a wall | It is sent flying back once, lands and gets up. It never passes through. It only loses health on the first hit |
+| H17 | Throw at full charge at a wall, from close and from about 60 studs | The arm snaps forward and the view kicks as it leaves. The monkey tumbles with a trail and makes no sound until it hits. On each hard hit: a heavy thud, dust, a violet burst and flat stains. The view shakes more from close |
+| H18 | Tap **F** at a nearby wall | A soft thud and a little dust. No blood |
+| H19 | Watch the stains for 25 seconds, and throw about 10 times in a row | They fade out after about 20 seconds. There are never more than 40 |
+| H20 | As a survivor, be thrown by the monster bot, and also reset or be caught in the air | Your view shakes on the hit. Your body is visible again to others afterward, never invisible or doubled |
+| H21 | Charge, let go, and watch the view and the crosshair on the next throw | The shake never leaves the view turned or tilted |
+| H22 | Kill about 10 monkeys, players and bots, by throws and by resetting, and wait a minute | Every body stays where it came to rest. You walk through them. No body in the lobby |
+| H23 | End the match, and start another | All the bodies are gone, and there are no errors |
+| H24 | Throw a monkey into a corner, along a floor and at a ceiling | At most 3 ricochets, then it lands. It never sticks, shakes or gains speed |
 
 Survivor skin, not yet run in Studio:
 

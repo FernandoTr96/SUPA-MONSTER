@@ -9,6 +9,27 @@ return table.freeze({
 		MaxWidth = 560,
 	}),
 
+	-- The throw key, shown to the monster's player while they hold a survivor.
+	ThrowPrompt = table.freeze({
+		Label = "Hold to throw",
+		ChargingLabel = "Release to throw",
+		HeightScale = 0.68, -- Middle of the prompt, from the top (0) to the bottom (1) of the screen
+		KeySize = 40,
+		LabelStrokeTransparency = 0.5, -- Dark outline, to read it over a bright map
+	}),
+
+	-- Shown while a throw charges. Its bars close in as the charge fills.
+	ThrowCrosshair = table.freeze({
+		DotSize = 4,
+		BarLength = 12,
+		Thickness = 3,
+		EmptyGap = 26, -- From the center to the bars, without charge
+		FullGap = 7, -- And fully charged
+		Color = Color3.fromRGB(226, 214, 190), -- Bone white
+		FullColor = Color3.fromRGB(214, 84, 70), -- Red: waiting longer adds nothing
+		OutlineTransparency = 0.4,
+	}),
+
 	DashIndicator = table.freeze({
 		Enabled = true,
 		Label = "DASH",

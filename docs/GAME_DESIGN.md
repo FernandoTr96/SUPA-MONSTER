@@ -25,7 +25,7 @@ In both, the vote between three maps starts by itself once there are enough play
 
 ## Monsters
 
-Each monster is played by a player, not by AI. Each has its own look, sounds, animations, abilities, strengths and weaknesses. The first monster is faster than a sprinting survivor on open ground but slower at turning and climbing, climbs walls, breaks obstacles instead of going around them, and grabs survivors in its hands, then kills them with a button press.
+Each monster is played by a player, not by AI. Each has its own look, sounds, animations, abilities, strengths and weaknesses. The first monster is faster than a sprinting survivor on open ground but slower at turning and climbing, climbs walls, breaks obstacles instead of going around them, and grabs survivors in its hands, then kills them with a button press or throws them. It can throw them anywhere, also at other survivors. A hard impact kills, and so does a weaker one if the survivor has little health left.
 
 ## Captures
 

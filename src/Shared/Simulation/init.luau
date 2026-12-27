@@ -13,6 +13,7 @@ local CONTEXT_NAME = "GameplayContext"
 local GROUPS: { any } = {
 	require(script.PlayerMovement),
 	require(script.Carry), -- PlayerMovement stands aside for a held player
+	require(script.Thrown), -- And for a thrown one
 }
 
 local Simulation = {}
@@ -34,6 +35,12 @@ local function ensureInputContext(player: Player)
 			for _, key in spec.Keys do
 				local binding = Instance.new("InputBinding")
 				binding.KeyCode = key
+				binding.Parent = action
+			end
+			if spec.IsScripted then
+				-- Fired by a client script, with a value that no key can give.
+				local binding = Instance.new("InputBinding")
+				binding.Type = Enum.InputBindingType.Scriptable
 				binding.Parent = action
 			end
 			action.Parent = context

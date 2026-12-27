@@ -37,10 +37,12 @@ return table.freeze({
 		ArriveDistance = 5, -- Close enough to a point of the path to go for the next one
 		StuckTime = 1.5, -- Seconds without getting closer before it looks for another way
 		JumpHeight = 10,
-		-- The monster bot grabs survivors and lets them go. Turn it off to be chased only.
+		-- The monster bot grabs survivors and throws them. Turn it off to be chased only.
 		Grab = table.freeze({
 			Enabled = true,
 			HoldTime = 5, -- Seconds
+			Throws = true, -- false: it only lets go
+			ThrowCharge = NumberRange.new(0, 1), -- Picked at random. The highest ones kill
 			RestTime = 5, -- Seconds after letting go before it grabs again
 			TryInterval = 0.2,
 		}),

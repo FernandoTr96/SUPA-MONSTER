@@ -21,6 +21,7 @@ local CameraSmoothingController = require(script.Parent.CameraSmoothingControlle
 local SlideCameraController = require(script.Parent.SlideCameraController)
 local ArmSolver = require(script.Parent.Parent.Utility.ArmSolver)
 local DashStartDetector = require(script.Parent.Parent.Utility.DashStartDetector)
+local Envelope = require(script.Parent.Parent.Utility.Envelope)
 local Carry = require(ReplicatedStorage.Shared.Simulation.Carry)
 local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
@@ -96,6 +97,7 @@ local lastVerticalSpeed = 0
 local dashDetector = DashStartDetector.new() -- Fed the animation clock
 -- An air dash sets no IsDashing or DashDirection: the pose is held until this clock time instead.
 local airDashPoseUntil = -math.huge
+local threwAt = -math.huge -- Clock time of the last throw
 
 local function resetAnimation()
 	walkPhase = 0
@@ -116,6 +118,7 @@ local function resetAnimation()
 	lastVerticalSpeed = 0
 	DashStartDetector.Reset(dashDetector)
 	airDashPoseUntil = -math.huge
+	threwAt = -math.huge
 end
 
 -- Frame-rate independent exponential approach.
@@ -472,6 +475,10 @@ local function onRenderStep(deltaTime: number)
 		target = target:Lerp(getHeldHand(side), heldWeight)
 		if side == RIGHT then
 			target = target:Lerp(lastWrist, holdWeight)
+			local throw = Config.Throw
+			local throwWeight =
+				Envelope.AttackHoldRelease(clock - threwAt, throw.AttackTime, throw.HoldTime, throw.ReleaseTime)
+			target = target:Lerp(throw.Hand, throwWeight)
 		end
 
 		local shoulder = mirror(Config.Rig.Shoulder, side)
@@ -503,6 +510,11 @@ function FirstPersonArmsController.SetHold(newHold: Hold?)
 			arm.hand.Transparency = if newHold then 1 else 0
 		end
 	end
+end
+
+-- Swings the right arm forward, once.
+function FirstPersonArmsController.PlayThrow()
+	threwAt = clock
 end
 
 function FirstPersonArmsController.Start()

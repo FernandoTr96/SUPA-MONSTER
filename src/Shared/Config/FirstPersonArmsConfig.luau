@@ -141,6 +141,14 @@ return table.freeze({
 		ReactionScale = 0.5, -- Part of the sway and landing slam that the held body gets
 	}),
 
+	-- Letting go of a throw: the right arm snaps forward, then comes back.
+	Throw = table.freeze({
+		Hand = Vector3.new(0.3, -0.2, -2.35),
+		AttackTime = 0.05,
+		HoldTime = 0.08,
+		ReleaseTime = 0.4,
+	}),
+
 	-- Turning the camera makes the arms lag behind a little.
 	Sway = table.freeze({
 		PerRadianPerSecond = 0.035,
