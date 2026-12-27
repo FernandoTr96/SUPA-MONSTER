@@ -1,7 +1,7 @@
 --!strict
--- The local survivor's heartbeat while a monster is close. Client-only and cosmetic. There is one
--- heart however many monsters there are: the closest one sets the volume. Monsters
--- do not hear it. It fades out once that monster is next to the player (MonsterProximity).
+-- The local player's own heartbeat: a survivor's while a monster is close, or the monster's while a
+-- monkey is close. Client-only and cosmetic. There is one heart however many of them there are: the
+-- closest one sets the volume. It fades out once they are next to each other (MonsterProximity).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -12,6 +12,7 @@ local SoundService = game:GetService("SoundService")
 local HeartbeatConfig = require(ReplicatedStorage.Shared.Config.HeartbeatConfig)
 local MonsterProximityConfig = require(ReplicatedStorage.Shared.Config.MonsterProximityConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local MonkeyProximity = require(script.Parent.Parent.Utility.MonkeyProximity)
 local MonsterProximity = require(script.Parent.Parent.Utility.MonsterProximity)
 
 local ROOT_NAME = "HumanoidRootPart"
@@ -64,13 +65,6 @@ local function fadeHit(hit: Hit, deltaTime: number)
 	end
 end
 
-local function isLivingSurvivor(): boolean
-	local player = Players.LocalPlayer
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0 and RoleConfig.GetRole(player) == "Survivor"
-end
-
 -- The closest living monster and its distance.
 local function getNearestMonster(): (Instance?, number)
 	local camera = workspace.CurrentCamera
@@ -98,16 +92,38 @@ local function getNearestMonster(): (Instance?, number)
 	return nearest, nearestDistance
 end
 
--- 0 when no monster is close enough, or when the closest one is next to the player.
-local function getVolume(): number
+-- Distance that drives the heartbeat (math.huge without any danger or prey) and how much of the
+-- sound is left there.
+local function getDistanceAndPresence(): (number, number)
+	local player = Players.LocalPlayer
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 then
+		return math.huge, 0
+	end
+	if RoleConfig.GetRole(player) == "Monster" then
+		local root = character:FindFirstChild(ROOT_NAME)
+		if not root or not root:IsA("BasePart") then
+			return math.huge, 0
+		end
+		return MonkeyProximity.Get(root.Position)
+	end
 	local monster, distance = getNearestMonster()
-	if not monster or distance >= HeartbeatConfig.StartDistance or not isLivingSurvivor() then
+	if not monster then
+		return math.huge, 0
+	end
+	return distance, MonsterProximity.GetPresence(monster, distance)
+end
+
+-- 0 when nobody of the other side is close enough, or when they are next to the player.
+local function getVolume(): number
+	local distance, presence = getDistanceAndPresence()
+	if distance >= HeartbeatConfig.StartDistance then
 		return 0
 	end
 	local config = HeartbeatConfig
 	local range = config.StartDistance - MonsterProximityConfig.FullDistance
 	local closeness = math.clamp((config.StartDistance - distance) / range, 0, 1)
-	local presence = MonsterProximity.GetPresence(monster, distance)
 	return config.Volume * (config.EdgeVolume + (1 - config.EdgeVolume) * closeness) * presence
 end
 
@@ -123,7 +139,7 @@ function HeartbeatController.Start()
 		fadeHit(firstHit, deltaTime)
 		fadeHit(secondHit, deltaTime)
 
-		-- Keeps counting without a monster, so going in and out of range never doubles a beat.
+		-- Keeps counting while silent, so going in and out of range never doubles a beat.
 		sinceBeat += deltaTime
 		if isSecondHitPending and sinceBeat >= HeartbeatConfig.SecondHitDelay then
 			isSecondHitPending = false

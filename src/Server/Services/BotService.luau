@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DevConfig = require(ReplicatedStorage.Shared.Config.DevConfig)
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local Carry = require(ReplicatedStorage.Shared.Simulation.Carry)
+local GrabService = require(script.Parent.GrabService)
 local MapService = require(script.Parent.MapService)
 local RoleService = require(script.Parent.RoleService)
 local SkinService = require(script.Parent.SkinService)
@@ -45,19 +47,19 @@ local function isAlive(humanoid: Humanoid?): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
--- Positions of the living players and bots with a role.
+-- Positions of the living players and bots with a role, except those in a monster's hand.
 local function getPositions(role: Role): { Vector3 }
 	local positions = {}
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = humanoid and humanoid.RootPart
-		if root and isAlive(humanoid) and RoleService.GetRole(player) == role then
+		if root and isAlive(humanoid) and not Carry.IsHeld(root) and RoleService.GetRole(player) == role then
 			table.insert(positions, root.Position)
 		end
 	end
 	for _, bot in bots do
-		if bot.Role == role and isAlive(bot.Humanoid) then
+		if bot.Role == role and isAlive(bot.Humanoid) and not Carry.IsHeld(bot.Root) then
 			table.insert(positions, bot.Root.Position)
 		end
 	end
@@ -158,6 +160,7 @@ local function createBot(role: Role, number: number): Bot?
 	humanoid.JumpHeight = Config.JumpHeight
 	if role == "Survivor" then
 		SkinService.Dress(model, SkinService.GetRandomFurColor())
+		CollectionService:AddTag(model, RoleConfig.SurvivorBotTag)
 	end
 	-- Same group as players: bumping into a bot would cause corrections on the player's screen.
 	for _, descendant in model:GetDescendants() do
@@ -183,7 +186,7 @@ local function follow(bot: Bot, destination: Vector3, isCurrent: () -> boolean)
 	local ok = pcall(function()
 		path:ComputeAsync(bot.Root.Position, destination)
 	end)
-	if not isCurrent() then
+	if not isCurrent() or Carry.IsHeld(bot.Root) then
 		return
 	end
 	if not ok or path.Status ~= Enum.PathStatus.Success then
@@ -221,7 +224,7 @@ local function follow(bot: Bot, destination: Vector3, isCurrent: () -> boolean)
 				return
 			end
 			task.wait()
-			if not isCurrent() then
+			if not isCurrent() or Carry.IsHeld(bot.Root) then
 				return
 			end
 		end
@@ -231,12 +234,31 @@ end
 local function runBot(bot: Bot, isCurrent: () -> boolean)
 	local ground = RoleConfig.GetMovement(bot.Role).Ground
 	while isCurrent() do
+		if Carry.IsHeld(bot.Root) then
+			task.wait()
+			continue
+		end
 		local destination, isRunning = decide(bot)
 		bot.Humanoid.WalkSpeed = if isRunning then ground.SprintSpeed else ground.WalkSpeed
 		if destination then
 			follow(bot, destination, isCurrent)
 		end
 		task.wait() -- Never loops without yielding
+	end
+end
+
+-- A monster bot grabs whoever it reaches, carries them for a while and lets go, so that being held
+-- can be tested alone. GrabService applies the same rules as for a player.
+local function runGrabs(bot: Bot, isCurrent: () -> boolean)
+	local config = Config.Grab
+	while isCurrent() do
+		if GrabService.TryGrab(bot.Model) then
+			task.wait(config.HoldTime)
+			GrabService.Release(bot.Model)
+			task.wait(config.RestTime)
+		else
+			task.wait(config.TryInterval)
+		end
 	end
 end
 
@@ -258,6 +280,9 @@ local function spawnBot(role: Role, number: number, ownSession: any)
 
 	local function isCurrent(): boolean
 		return session == ownSession and bot.Model.Parent ~= nil and isAlive(bot.Humanoid)
+	end
+	if role == "Monster" and Config.Grab.Enabled then
+		task.spawn(runGrabs, bot, isCurrent)
 	end
 	runBot(bot, isCurrent)
 

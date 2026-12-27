@@ -54,6 +54,16 @@ function Dash.IsDashing(root: BasePart): boolean
 	return MovementState.Get(root, DASHING_ATTRIBUTE) == true
 end
 
+-- Ends a dash at once, leaving the velocity alone. The cooldown keeps its value.
+function Dash.Cancel(root: BasePart, isDashHeld: boolean)
+	MovementState.Set(root, DASHING_ATTRIBUTE, false)
+	MovementState.Set(root, "DashWasHeld", isDashHeld)
+	MovementState.Set(root, "DashTimeLeft", 0)
+	MovementState.Set(root, "DashSpeed", 0)
+	MovementState.Set(root, "DashDirection", Vector3.zero)
+	MovementState.Set(root, "AirDashUsed", false)
+end
+
 function Dash.Simulate(humanoid: Humanoid, root: BasePart, state: DashState, deltaTime: number)
 	local config = MovementConfig.Dash
 	local velocity = root.AssemblyLinearVelocity

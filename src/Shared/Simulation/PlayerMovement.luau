@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local Carry = require(script.Parent.Carry)
 local Dash = require(script.Parent.Dash)
 local JumpControl = require(script.Parent.JumpControl)
 local Momentum = require(script.Parent.Momentum)
@@ -267,12 +268,31 @@ local function simulateJump(controllerManager: ControllerManager, root: BasePart
 	}, deltaTime)
 end
 
+-- In the monster's hand: no move runs. Keys held now do not count as new presses after the release.
+local function suspend(movement: Movement, humanoid: Humanoid, root: BasePart, context: Instance)
+	local isJumpHeld = isActionHeld(context, "ClimbAction")
+	Dash.Cancel(root, isActionHeld(context, "DashAction"))
+	Slide.Cancel(root, isActionHeld(context, "SlideAction"))
+	JumpControl.Cancel(root, isJumpHeld)
+	MovementState.Set(root, "IsClimbing", false)
+	MovementState.Set(root, "ClimbWasHeld", isJumpHeld)
+	MovementState.Set(root, "ClimbTimeLeft", movement.Climb.MaxTime)
+	MovementState.Set(root, "ClimbWallNormal", Vector3.zero)
+	MovementState.Set(root, "WallJumpGraceLeft", 0)
+	MovementState.Set(root, "WallJumpSteerLockLeft", 0)
+	Momentum.SetSpeed(humanoid, root, movement.Ground.WalkSpeed)
+end
+
 function PlayerMovement.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	local controllerManager = humanoid.Parent and humanoid.Parent:FindFirstChildOfClass("ControllerManager")
 	if not controllerManager then
 		return
 	end
 	local movement = RoleConfig.GetMovement(RoleConfig.GetRole(player))
+	if Carry.IsHeld(root) then
+		suspend(movement, humanoid, root, context)
+		return
+	end
 	applyHandling(movement, controllerManager, root)
 	simulateSpeed(movement, controllerManager, humanoid, root, context, deltaTime)
 	simulateSlide(movement, controllerManager, humanoid, root, context, deltaTime)

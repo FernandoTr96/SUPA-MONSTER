@@ -13,6 +13,8 @@
 | MonsterSkinConfig | `src/Shared/Config/MonsterSkinConfig.luau` | The monster's body: shapes, colors and materials |
 | MonkeySkinConfig | `src/Shared/Config/MonkeySkinConfig.luau` | The survivors' monkey body: shapes, materials, range of random fur colors, and how to read a player's color |
 | MonkeyFaceConfig | `src/Shared/Config/MonkeyFaceConfig.luau` | The monkeys' expressions (neutral, fear, confused): how each changes the face, how long it lasts and how likely it is |
+| GrabConfig | `src/Shared/Config/GrabConfig.luau` | Values of the grab: keys, reach, times, where the body is held, what each player sees, and the shapes of the closed hand |
+| VoiceConfig | `src/Shared/Config/VoiceConfig.luau` | The squirrel voice: on/off, pitch of each role, and the text of the question asked first |
 | DevConfig | `src/Shared/Config/DevConfig.luau` | Values of the developer tools and bots |
 | Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
 | MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map, room code and monster as replicated attributes |
@@ -28,9 +30,11 @@
 | RoleService | `src/Server/Services/RoleService.luau` | Sets a player's role, respawns them and gives the monster its body |
 | SkinService | `src/Server/Services/SkinService.luau` | Gives survivors, players and bots, the monkey body in a random color. Writes the `FurColor` attribute on the Player |
 | FaceService | `src/Server/Services/FaceService.luau` | Changes each monkey's expression at random every few seconds, mostly to fear while a monster is close. Writes the `Expression` attribute on the skin model |
+| VoiceService | `src/Server/Services/VoiceService.luau` | Puts a pitch shifter in the voice chat of players who agreed. Validates `SetVoiceEffect` and writes the `VoiceEffect` attribute on the Player |
 | MonsterService | `src/Server/Services/MonsterService.luau` | Picks the monster at random when a match starts, replaces it if it leaves, and publishes who it is |
+| GrabService | `src/Server/Services/GrabService.luau` | Decides every grab and release (E or gamepad X, only the monster) and lets go when either side dies, respawns, leaves or changes role, or play ends. Writes the `Held` tag |
 | DevService | `src/Server/Services/DevService.luau` | Decides who is a developer and checks every request of the test tools |
-| BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases. Roblox pathfinding, no captures |
+| BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases, grabs, carries for 5 seconds and lets go (`DevConfig.Bot.Grab`). Roblox pathfinding |
 | StillBotService | `src/Server/Services/StillBotService.luau` | One bot that stands still in test matches, to try things on |
 | MatchService | `src/Server/Services/MatchService.luau` | Runs waiting, vote, play and results. Validates votes. Writes MatchState, except for the monster |
 | MapService | `src/Server/Services/MapService.luau` | Loads one map, or an empty walled one, and places players and bots in it, the monster away from the survivors |
@@ -39,10 +43,15 @@
 | LobbyMenuInputBlocker | `src/Client/Controllers/LobbyMenuInputBlocker.luau` | Keeps the character still while the private room panel is open |
 | MapVoteController | `src/Client/Controllers/MapVoteController.luau` | Map vote screen with live counts |
 | MatchHudController | `src/Client/Controllers/MatchHudController.luau` | Phase, time, room code and the match menu with Leave (M, D-pad up or on-screen button) |
-| MonsterBreathController | `src/Client/Controllers/MonsterBreathController.luau` | Breathing of every monster, player or bot, louder and faster as it gets closer, silent right next to it. Silences its footsteps. Values in `MonsterBreathConfig` |
+| MonsterBreathController | `src/Client/Controllers/MonsterBreathController.luau` | Breathing of every monster, player or bot, louder and faster as it gets closer, silent right next to it. The monster hears its own by the same rules, from the nearest monkey, and never too faint to hear while alone. Silences its footsteps. Values in `MonsterBreathConfig` |
+| MonsterFootstepsController | `src/Client/Controllers/MonsterFootstepsController.luau` | Subtle, heavy footsteps that only the monster's own player hears, by distance covered on the ground. Values in `MonsterFootstepsConfig` |
 | MonsterRevealController | `src/Client/Controllers/MonsterRevealController.luau` | Announces who the monster is when it is chosen |
-| MonsterProximity | `src/Client/Utility/MonsterProximity.luau` | Silences the breathing and the heartbeat next to a monster until the player gets away. Values in `MonsterProximityConfig` |
-| HeartbeatController | `src/Client/Controllers/HeartbeatController.luau` | The survivor's own heartbeat while a monster is close: steady rhythm, volume by distance, silent right next to it. Values in `HeartbeatConfig` |
+| MonsterProximity | `src/Client/Utility/MonsterProximity.luau` | Silences the breathing and the heartbeat while the monster and a monkey are next to each other, until they are apart again. Values in `MonsterProximityConfig` |
+| MonkeyProximity | `src/Client/Utility/MonkeyProximity.luau` | For the player who is the monster: distance to the nearest living monkey, player or bot, and whether one is close enough for silence |
+| HeartbeatController | `src/Client/Controllers/HeartbeatController.luau` | The player's own heartbeat, for a survivor while a monster is close and for the monster while a monkey is close: steady rhythm, volume by distance, silent right next to it. Values in `HeartbeatConfig` |
+| VoiceConsentController | `src/Client/Controllers/VoiceConsentController.luau` | Asks players with voice chat, once per visit, whether their voice may be distorted and measured |
+| VoiceLevel | `src/Client/Utility/VoiceLevel.luau` | How loud a player who agreed is talking, measured on this client. Used by FaceController |
+| VoiceTest | `src/Client/Utility/VoiceTest.luau` | Dev tools only: plays the developer's own distorted voice back to them, with its volume and what others hear |
 | DevToolsController | `src/Client/Controllers/DevToolsController.luau` | For developers only: the DEV TEST spot, its panel, and the tools next to the match menu |
 | MatchUi | `src/Client/Controllers/MatchUi.luau` | UI building blocks for the three above |
 | Server entry point | `src/Server/Main.server.luau` | Starts the server; warns if the server size is outside 12 to 30 |
@@ -50,6 +59,7 @@
 | MovementConfig | `src/Shared/Config/MovementConfig.luau` | Tunable movement values |
 | Simulation | `src/Shared/Simulation/init.luau` | Runs gameplay on client and server under Server Authority, and gives each player their input actions |
 | PlayerMovement | `src/Shared/Simulation/PlayerMovement.luau` | Player movement mechanics. Sprint (Left Shift, gamepad L3), dash (Q, gamepad Y) on the ground plus one jump-dash per jump in the air, slide (V or gamepad B while sprinting), wall climb (hold jump, slows as climbing time runs out), backward wall jump (while climbing, press jump again, or hold it and move back), acceleration, braking and air control. Calls Momentum, Slide, Steering, JumpControl and Dash |
+| Carry | `src/Shared/Simulation/Carry.luau` | Keeps a held survivor in front of the monster, closer if there is a wall. Declares the grab key |
 | MovementState | `src/Shared/Simulation/MovementState.luau` | Reads and writes the movement state, kept as attributes on the Humanoid |
 | Momentum | `src/Shared/Simulation/Momentum.luau` | Speed the controllers aim for. Keeps speed on landing and lets it bleed off, and steers in the air without braking. Writes `Humanoid.WalkSpeed` from the `MoveSpeed` attribute |
 | Steering | `src/Shared/Simulation/Steering.luau` | Sharp cornering on the ground: turns the velocity toward the pressed direction and keeps most of the speed. Sharp reversals brake through the ground controller |
@@ -78,7 +88,10 @@
 | DashSpeedLinesController | `src/Client/Controllers/DashSpeedLinesController.luau` | Client-only, visual. When a dash or jump-dash starts in first person, thin pale streaks around the screen edges shoot outward and fade. Plain Frames, no image asset. Reads movement state and never writes it |
 | FirstPersonArmsConfig | `src/Shared/Config/FirstPersonArmsConfig.luau` | Tunable values for the first-person arms: look, rig, poses, gait, reactions |
 | FirstPersonArmsController | `src/Client/Controllers/FirstPersonArmsController.luau` | Client-only, cosmetic. Draws procedural monkey arms in front of the camera that knuckle-walk with the character's ground speed (a gallop, longer when sprinting, with a capped pace), drag one hand while sliding, rise in the air, reach up the wall when climbing, slam on landing and take a pose that depends on the dash direction during a dash (pounce forward, guard backward, arm flung out sideways), also for a jump-dash. Reads movement state and never writes it |
-| FaceController | `src/Client/Controllers/FaceController.luau` | Client-only, cosmetic. Blends the other monkeys' faces to their current expression; a frightened face shivers |
+| GrabViewController | `src/Client/Controllers/GrabViewController.luau` | Client-only, visual. Shows the held survivor to the monster's player, to the held player (camera) and to everyone else |
+| HeldBody | `src/Client/Utility/HeldBody.luau` | Copy of a held survivor with the closed hand and the monster's arm, for GrabViewController |
+| ArmSolver | `src/Client/Utility/ArmSolver.luau` | Two-bone arm math, for the first-person arms and the monster's arm |
+| FaceController | `src/Client/Controllers/FaceController.luau` | Client-only, cosmetic. Blends the other monkeys' faces to their current expression; a frightened face shivers. Opens the mouth with the volume of the player's voice (`MonkeyFaceConfig.Talk`) |
 | TouchInputSpikeConfig | `src/Shared/Config/TouchInputSpikeConfig.luau` | Throwaway phase 1 spike. On/off flag, `Mode` (`UIButtonBinding` or `ScriptableFire`) and look of the touch DASH button |
 | TouchInputSpikeController | `src/Client/Controllers/TouchInputSpikeController.luau` | Throwaway phase 1 spike, started only when `UserInputService.TouchEnabled`. Shows one round DASH button and adds a client-side `InputBinding` (named `TouchSpikeBinding`) under the replicated `Player.GameplayContext.DashAction`: with `UIButton` set to the button (mode A) or as a Scriptable binding it fires on press and release (mode B). Never changes the server's bindings, the context or the simulation. Logs the action state to Output |
 

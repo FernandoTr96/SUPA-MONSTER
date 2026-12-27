@@ -21,6 +21,12 @@
         "$path": "src/Server"
       }
     },
+    "VoiceChatService": {
+      "$properties": {
+        "EnableDefaultVoice": true,
+        "UseAudioApi": "Enabled"
+      }
+    },
     "StarterPlayer": {
       "$properties": {
         "CameraMode": "LockFirstPerson",

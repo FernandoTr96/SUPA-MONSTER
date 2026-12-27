@@ -11,12 +11,14 @@ local Simulation = require(ReplicatedStorage.Shared.Simulation)
 local CharacterService = require(script.Parent.Services.CharacterService)
 local DevService = require(script.Parent.Services.DevService)
 local FaceService = require(script.Parent.Services.FaceService)
+local GrabService = require(script.Parent.Services.GrabService)
 local LobbyService = require(script.Parent.Services.LobbyService)
 local MatchmakingService = require(script.Parent.Services.MatchmakingService)
 local MatchService = require(script.Parent.Services.MatchService)
 local MonsterService = require(script.Parent.Services.MonsterService)
 local RoleService = require(script.Parent.Services.RoleService)
 local SkinService = require(script.Parent.Services.SkinService)
+local VoiceService = require(script.Parent.Services.VoiceService)
 
 local serverSize = GameConfig.ServerSize
 if Players.MaxPlayers < serverSize.Min or Players.MaxPlayers > serverSize.Max then
@@ -42,11 +44,14 @@ RoleService.Start()
 SkinService.Start()
 FaceService.Start()
 MonsterService.Start()
+GrabService.Start()
 Simulation.Start()
 
 -- MatchService registers its room callbacks before matchmaking can call them.
 MatchService.Start()
 DevService.Start()
 MatchmakingService.Start()
+-- Last: only cosmetic, so a problem here cannot stop the game from starting.
+VoiceService.Start()
 
 print(string.format("[%s] Server started (v%s)", GameConfig.Name, GameConfig.Version))

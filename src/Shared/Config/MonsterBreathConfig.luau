@@ -11,6 +11,10 @@ return table.freeze({
 	Volume = 0.9, -- At its loudest
 	-- Above 1, the breathing stays faint for longer and swells when the monster is close.
 	DistanceCurve = 1.6,
+	-- For the player who is the monster: their own breathing never gets fainter or slower than at
+	-- this closeness (0 at StartDistance, 1 at its closest), so they hear it with no monkey around.
+	-- 0 makes it silent far away, as it is for survivors.
+	OwnMinCloseness = 0.5,
 	SmoothTime = 0.25, -- How quickly it follows a change of distance
 
 	FarBreathTime = 3.4, -- Length of one breath, in and out, when the monster is far

@@ -126,6 +126,21 @@ return table.freeze({
 		RecoverRate = 6,
 	}),
 
+	-- In the monster's hand: both hands push at the thumb across the belly.
+	Held = table.freeze({
+		Hand = Vector3.new(0.45, -1.05, -1.15),
+		PushAmplitude = 0.1,
+		PushSpeed = 1.8, -- Cycles per second
+		BlendRate = 14,
+	}),
+
+	-- The monster holding a survivor in its right hand (GrabConfig.FirstPerson has the place).
+	Hold = table.freeze({
+		BlendRate = 22, -- How fast the arm reaches out and comes back
+		BobAmplitude = 0.05, -- Up and down with each stride
+		ReactionScale = 0.5, -- Part of the sway and landing slam that the held body gets
+	}),
+
 	-- Turning the camera makes the arms lag behind a little.
 	Sway = table.freeze({
 		PerRadianPerSecond = 0.035,

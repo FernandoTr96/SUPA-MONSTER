@@ -1,8 +1,11 @@
 --!strict
 -- Breathing for every monster, player or bot, to build tension: it gets louder and faster as the
 -- monster comes closer. Client-only and cosmetic. Each client works it out from its own camera, so
--- every player hears their own danger. A monster does not hear itself. It fades out once the
--- monster is next to the listener (MonsterProximity).
+-- every player hears their own danger. It fades out once the monster is next to the listener
+-- (MonsterProximity).
+-- The player who is the monster hears their own breathing by the same rules, from the distance to
+-- the nearest monkey (MonkeyProximity). It never gets fainter than OwnMinCloseness, so the monster
+-- is not mute while it is alone.
 -- Roblox's own footsteps are silent on monsters. The server tags monster characters (RoleService).
 
 local CollectionService = game:GetService("CollectionService")
@@ -14,6 +17,7 @@ local MonsterBreathConfig = require(ReplicatedStorage.Shared.Config.MonsterBreat
 local MonsterProximityConfig = require(ReplicatedStorage.Shared.Config.MonsterProximityConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local CharacterSoundMuter = require(script.Parent.Parent.Utility.CharacterSoundMuter)
+local MonkeyProximity = require(script.Parent.Parent.Utility.MonkeyProximity)
 local MonsterProximity = require(script.Parent.Parent.Utility.MonsterProximity)
 
 local MUTE_REASON = "Monster"
@@ -24,8 +28,9 @@ local MIN_AUDIBLE = 0.001 -- Closeness or presence below this stops the sound
 type Breath = {
 	Root: BasePart,
 	Sound: Sound,
+	IsOwn: boolean, -- The local player is this monster
 	Closeness: number, -- 0 at StartDistance, 1 at FullDistance or nearer. Smoothed
-	Presence: number, -- 1 normally, 0 when it is next to the listener or dead. Smoothed
+	Presence: number, -- 1 normally, 0 when it is dead or next to the listener (own: to a monkey). Smoothed
 	Phase: number, -- 0 to 1 within the current breath
 }
 
@@ -34,7 +39,7 @@ local MonsterBreathController = {}
 local started = false
 local breaths: { [Instance]: Breath } = {}
 
-local function createBreath(root: BasePart): Breath
+local function createBreath(character: Instance, root: BasePart, isOwn: boolean): Breath
 	local sound = Instance.new("Sound")
 	sound.Name = "MonsterBreath"
 	sound.SoundId = MonsterBreathConfig.SoundId
@@ -50,20 +55,29 @@ local function createBreath(root: BasePart): Breath
 	equalizer.MidGain = MonsterBreathConfig.MidGain
 	equalizer.HighGain = MonsterBreathConfig.HighGain
 	equalizer.Parent = sound
-	sound.Parent = root
-	return { Root = root, Sound = sound, Closeness = 0, Presence = 0, Phase = 0 }
+	-- Outside a part, the player's own breathing has no direction.
+	sound.Parent = if isOwn then character else root
+	return { Root = root, Sound = sound, IsOwn = isOwn, Closeness = 0, Presence = 0, Phase = 0 }
+end
+
+local function getCloseness(distance: number): number
+	local config = MonsterBreathConfig
+	local closeness = (config.StartDistance - distance) / (config.StartDistance - MonsterProximityConfig.FullDistance)
+	return math.clamp(closeness, 0, 1)
 end
 
 -- Closeness and presence for the current distance.
-local function getTargets(character: Instance, root: BasePart): (number, number)
-	local config = MonsterBreathConfig
+local function getTargets(character: Instance, root: BasePart, isOwn: boolean): (number, number)
+	if isOwn then
+		local monkeyDistance, presence = MonkeyProximity.Get(root.Position)
+		return math.max(getCloseness(monkeyDistance), MonsterBreathConfig.OwnMinCloseness), presence
+	end
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return 0, 0
 	end
 	local distance = (root.Position - camera.CFrame.Position).Magnitude
-	local closeness = (config.StartDistance - distance) / (config.StartDistance - MonsterProximityConfig.FullDistance)
-	return math.clamp(closeness, 0, 1), MonsterProximity.GetPresence(character, distance)
+	return getCloseness(distance), MonsterProximity.GetPresence(character, distance)
 end
 
 -- Volume (0 to 1) and playback speed at a point of the breath: in, short pause, out, silence.
@@ -111,16 +125,18 @@ local function updateMonster(character: Instance, deltaTime: number)
 		return
 	end
 	CharacterSoundMuter.SetMuted(root, FOOTSTEPS_NAME, MUTE_REASON, true)
-	if character == Players.LocalPlayer.Character then
-		return
-	end
 
+	local isOwn = character == Players.LocalPlayer.Character
 	local breath = breaths[character]
-	if not breath or breath.Root ~= root then
-		breath = createBreath(root)
+	-- IsOwn can change: a new character may arrive before LocalPlayer.Character points to it.
+	if not breath or breath.Root ~= root or breath.IsOwn ~= isOwn then
+		if breath then
+			breath.Sound:Destroy()
+		end
+		breath = createBreath(character, root, isOwn)
 		breaths[character] = breath
 	end
-	local closeness, presence = getTargets(character, root)
+	local closeness, presence = getTargets(character, root, isOwn)
 	-- A dead monster fades to silence.
 	updateBreath(breath, closeness, if humanoid.Health > 0 then presence else 0, deltaTime)
 end
@@ -130,7 +146,7 @@ function MonsterBreathController.Start()
 		return
 	end
 	started = true
-	-- The sound lives in the root part and goes away with it.
+	-- The sound lives in the character and goes away with it.
 	CollectionService:GetInstanceRemovedSignal(RoleConfig.MonsterTag):Connect(function(character)
 		breaths[character] = nil
 	end)

@@ -57,6 +57,10 @@ local RoleConfig = {
 
 	-- CollectionService tag of every monster character, player or bot.
 	MonsterTag = "Monster",
+	-- CollectionService tag of the bots that count as survivors. Players are known by their role.
+	SurvivorBotTag = "SurvivorBot",
+	-- CollectionService tag of every character in a monster's hand. Written by GrabService.
+	HeldTag = "Held",
 
 	-- Size of the monster: about 13 studs tall, against 5 for a player. Its look is in
 	-- MonsterSkinConfig.

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local Carry = require(ReplicatedStorage.Shared.Simulation.Carry)
 
 local BIND_NAME = "CameraCorrectionSmoothing"
 -- After the default camera scripts and CursorController (Camera + 1), and before
@@ -41,7 +42,8 @@ local function onRenderStep(deltaTime: number)
 	local config = MovementConfig.Camera
 	local camera = workspace.CurrentCamera
 	local root = camera and getFollowedRoot(camera)
-	if not camera or not root or config.CorrectionSmoothTime <= 0 then
+	-- In the monster's hand, GrabViewController places the camera.
+	if not camera or not root or config.CorrectionSmoothTime <= 0 or Carry.IsHeld(root) then
 		reset(nil)
 		return
 	end

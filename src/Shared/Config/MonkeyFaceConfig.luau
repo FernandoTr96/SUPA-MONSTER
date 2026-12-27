@@ -1,6 +1,7 @@
 --!strict
 -- The monkeys' facial expressions: how each one changes the face shapes of MonkeySkinConfig, and
--- how often a face changes. FaceService picks them; FaceController draws them.
+-- how often a face changes. FaceService picks them; FaceController draws them, and moves the mouth
+-- while the player talks.
 -- Offsets are in studs on the head: X toward the monkey's right, Y up, -Z forward.
 
 export type Expression = "Neutral" | "Fear" | "Confused"
@@ -77,5 +78,18 @@ return table.freeze({
 		Shapes = { "Mouth", "RightPupil", "LeftPupil" },
 		Amplitude = 0.012, -- Studs
 		Speed = 11, -- Cycles per second
+	}),
+
+	-- The mouth opens with the volume of the player's voice, on top of any expression.
+	Talk = table.freeze({
+		Shape = "Mouth",
+		-- Added to the expression with the mouth fully open. Small, to stay subtle.
+		Offset = Vector3.new(0, -0.03, 0.03),
+		Scale = Vector3.new(-0.1, 2, 0.75),
+		-- Voice volume (AudioAnalyzer.RmsLevel) at which it starts to open and is fully open.
+		Level = NumberRange.new(0.01, 0.12),
+		CloseSpeed = 8, -- Per second: 8 closes it in 1/8 s
+		BlendRate = 25, -- As BlendRate above, but quick enough to follow syllables
+		SimulatedSyllables = 4, -- Per second, for the bots' pretend talk in the dev tools
 	}),
 })

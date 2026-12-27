@@ -35,6 +35,15 @@ local function launch(velocity: Vector3, takeoffSpeed: number): Vector3
 	return Vector3.new(velocity.X, math.max(velocity.Y, takeoffSpeed), velocity.Z)
 end
 
+-- Forgets pending jumps, and leaves no coyote time for when the player is in the air again.
+function JumpControl.Cancel(root: BasePart, isJumpHeld: boolean)
+	MovementState.Set(root, "JumpWasHeld", isJumpHeld)
+	MovementState.Set(root, "AirTime", MovementConfig.Jump.CoyoteTime * 2)
+	MovementState.Set(root, "GroundedTime", 0)
+	MovementState.Set(root, "JumpBufferLeft", 0)
+	MovementState.Set(root, "JumpCanCut", false)
+end
+
 function JumpControl.Simulate(root: BasePart, state: JumpState, deltaTime: number)
 	local config = MovementConfig.Jump
 	local takeoffSpeed = JumpPhysics.GetTakeoffSpeed()

@@ -38,6 +38,15 @@ function Slide.IsSliding(root: BasePart): boolean
 	return MovementState.Get(root, SLIDING_ATTRIBUTE) == true
 end
 
+-- Ends a slide at once, leaving the velocity alone.
+function Slide.Cancel(root: BasePart, isSlideHeld: boolean)
+	MovementState.Set(root, SLIDING_ATTRIBUTE, false)
+	MovementState.Set(root, "SlideWasHeld", isSlideHeld)
+	MovementState.Set(root, "SlideTimeLeft", 0)
+	MovementState.Set(root, "SlideSpeed", 0)
+	MovementState.Set(root, "SlideDirection", Vector3.zero)
+end
+
 function Slide.Simulate(humanoid: Humanoid, root: BasePart, state: SlideState, deltaTime: number)
 	local config = MovementConfig.Slide
 	local velocity = root.AssemblyLinearVelocity

@@ -19,7 +19,9 @@ local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local CameraSmoothingController = require(script.Parent.CameraSmoothingController)
 local SlideCameraController = require(script.Parent.SlideCameraController)
+local ArmSolver = require(script.Parent.Parent.Utility.ArmSolver)
 local DashStartDetector = require(script.Parent.Parent.Utility.DashStartDetector)
+local Carry = require(ReplicatedStorage.Shared.Simulation.Carry)
 local MovementState = require(ReplicatedStorage.Shared.Simulation.MovementState)
 
 local RENDER_STEP_NAME = "FirstPersonArms"
@@ -41,7 +43,6 @@ local LEFT = -1
 local SIDES = { RIGHT, LEFT }
 local ALTERNATE_PHASE_OFFSET = 0.5 -- The arms move half a cycle apart
 
-local IK_REACH_MARGIN = 0.999 -- Keeps the arm a hair short of straight, so the elbow stays stable
 local MIN_LENGTH = 1e-3
 local VERTICAL_LIMIT = 0.95 -- Above this, a segment is too close to vertical to use Y as "up"
 
@@ -50,6 +51,14 @@ type Arm = {
 	upper: BasePart,
 	fore: BasePart,
 	hand: BasePart,
+}
+
+-- Something held in the right hand. Positions are in world space.
+export type Hold = {
+	-- Where the right wrist should go. frame: the arms' frame with the sway and bob of the body.
+	GetWrist: (frame: CFrame) -> Vector3,
+	-- Where the wrist ended up, which can be short of that.
+	Place: (wrist: Vector3) -> (),
 }
 
 local FirstPersonArmsController = {}
@@ -71,6 +80,10 @@ local airWeight = 0
 local climbWeight = 0
 local slideWeight = 0
 local dashWeight = 0
+local heldWeight = 0 -- In the monster's hand
+local holdWeight = 0 -- Holding something in the right hand
+local hold: Hold? = nil
+local lastWrist = Vector3.zero -- Of the hold, in the arms' frame
 -- Dash direction in the arms' frame (X right, -Z forward). Kept after the dash ends, so the pose
 -- eases out the way it went in.
 local dashLocalDirection = -Vector3.zAxis
@@ -92,6 +105,8 @@ local function resetAnimation()
 	climbWeight = 0
 	slideWeight = 0
 	dashWeight = 0
+	heldWeight = 0
+	holdWeight = 0
 	dashLocalDirection = -Vector3.zAxis
 	landingDip = 0
 	dashKick = 0
@@ -297,6 +312,13 @@ local function updateDashDirection(root: BasePart, dashing: boolean, airDashing:
 	end
 end
 
+-- In the monster's hand: both hands push at its thumb, in turn.
+local function getHeldHand(side: number): Vector3
+	local held = Config.Held
+	local push = math.sin((clock * held.PushSpeed + armPhase(0, side)) * 2 * math.pi) * held.PushAmplitude
+	return mirror(held.Hand, side) + Vector3.new(0, push, -push)
+end
+
 local function getClimbHand(side: number): Vector3
 	local climb = Config.Climb
 	local progress, lift = gait(armPhase(climbPhase, side), climb.PlantFraction)
@@ -305,29 +327,6 @@ local function getClimbHand(side: number): Vector3
 		lerp(climb.TopY, climb.BottomY, progress),
 		climb.WallZ + lift * climb.LiftOut
 	)
-end
-
--- Two-bone arm. Returns the elbow, and the hand moved to the nearest reachable point.
-local function solveArm(shoulder: Vector3, hand: Vector3, elbowHint: Vector3): (Vector3, Vector3)
-	local upperLength = Config.Rig.UpperArmLength
-	local foreLength = Config.Rig.ForearmLength
-	local toHand = hand - shoulder
-	local direction = if toHand.Magnitude > MIN_LENGTH then toHand.Unit else -Vector3.zAxis
-
-	local minReach = math.abs(upperLength - foreLength) + MIN_LENGTH
-	local maxReach = (upperLength + foreLength) * IK_REACH_MARGIN
-	local distance = math.clamp(toHand.Magnitude, minReach, maxReach)
-	local reachedHand = shoulder + direction * distance
-
-	-- Law of cosines: how far along the shoulder-hand line the elbow sits, and how far off it.
-	local along = (upperLength * upperLength - foreLength * foreLength + distance * distance) / (2 * distance)
-	local offset = math.sqrt(math.max(upperLength * upperLength - along * along, 0))
-
-	local pole = elbowHint - direction * elbowHint:Dot(direction)
-	if pole.Magnitude < MIN_LENGTH then
-		pole = direction:Cross(Vector3.xAxis)
-	end
-	return shoulder + direction * along + pole.Unit * offset, reachedHand
 end
 
 -- A box from one point to another, its length along Z.
@@ -441,6 +440,10 @@ local function onRenderStep(deltaTime: number)
 	local dashRate = if dashPosing then Config.Dash.InRate else Config.Dash.OutRate
 	dashWeight = approach(dashWeight, if dashPosing then 1 else 0, dashRate, deltaTime)
 
+	local isHeld = Carry.IsHeld(root)
+	heldWeight = approach(heldWeight, if isHeld then 1 else 0, Config.Held.BlendRate, deltaTime)
+	holdWeight = approach(holdWeight, if hold then 1 else 0, Config.Hold.BlendRate, deltaTime)
+
 	local pitch, yaw = camera.CFrame:ToOrientation()
 	updateDashDirection(root, dashing, airDashing, yaw)
 	updateSway(yaw, deltaTime)
@@ -448,6 +451,13 @@ local function onRenderStep(deltaTime: number)
 
 	local reaction = Vector3.new(sway, Config.Dash.Lift * dashKick - landingDip, 0)
 		+ dashLocalDirection * Config.Dash.Reach * dashKick
+	local currentHold = hold
+	if currentHold then
+		local bob = math.sin(walkPhase * 2 * math.pi) * Config.Hold.BobAmplitude * moveWeight
+		local frame = base * CFrame.new(reaction * Config.Hold.ReactionScale + Vector3.yAxis * bob)
+		lastWrist = base:PointToObjectSpace(currentHold.GetWrist(frame))
+	end
+
 	local cframes = table.create(#partList)
 	for _, arm in arms do
 		local side = arm.side
@@ -459,9 +469,22 @@ local function onRenderStep(deltaTime: number)
 			-- Last, so an air dash shows over the air pose.
 			:Lerp(getDashHand(side), dashWeight)
 			+ reaction
+		target = target:Lerp(getHeldHand(side), heldWeight)
+		if side == RIGHT then
+			target = target:Lerp(lastWrist, holdWeight)
+		end
 
 		local shoulder = mirror(Config.Rig.Shoulder, side)
-		local elbow, hand = solveArm(shoulder, target, mirror(Config.Rig.ElbowHint, side))
+		local elbow, hand = ArmSolver.Solve(
+			shoulder,
+			target,
+			mirror(Config.Rig.ElbowHint, side),
+			Config.Rig.UpperArmLength,
+			Config.Rig.ForearmLength
+		)
+		if side == RIGHT and currentHold then
+			currentHold.Place(base * hand)
+		end
 		local foreFrame = segmentCFrame(elbow, hand)
 		-- Same order as partList: upper, fore, hand.
 		table.insert(cframes, base * segmentCFrame(shoulder, elbow))
@@ -469,6 +492,17 @@ local function onRenderStep(deltaTime: number)
 		table.insert(cframes, base * (foreFrame - foreFrame.Position + hand))
 	end
 	Workspace:BulkMoveTo(partList, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- Puts something in the right hand, which then has its own shape: the plain one is hidden. nil: the
+-- hand is empty. The hold's functions run on every frame in which the arms are drawn.
+function FirstPersonArmsController.SetHold(newHold: Hold?)
+	hold = newHold
+	for _, arm in arms do
+		if arm.side == RIGHT then
+			arm.hand.Transparency = if newHold then 1 else 0
+		end
+	end
 end
 
 function FirstPersonArmsController.Start()

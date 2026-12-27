@@ -3,11 +3,13 @@
 -- never moves by itself, is never picked as the monster and other bots ignore it. If it dies, it
 -- comes back to the same place.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DevConfig = require(ReplicatedStorage.Shared.Config.DevConfig)
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
+local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local MapService = require(script.Parent.MapService)
 local SkinService = require(script.Parent.SkinService)
 
@@ -57,6 +59,7 @@ local function createBody(): Body?
 	humanoid.DisplayName = NAME
 	humanoid.WalkSpeed = 0
 	SkinService.Dress(model, SkinService.GetRandomFurColor())
+	CollectionService:AddTag(model, RoleConfig.SurvivorBotTag) -- The monster can grab it
 	-- Same group as players, who pass through it like through each other.
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then

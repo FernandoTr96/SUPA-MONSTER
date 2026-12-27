@@ -275,12 +275,17 @@ Developer test matches and roles, not yet run in Studio:
 |---|---|---|
 | D1 | In the lobby, look at the wall on the right | A **DEV TEST** sign with a red block. **E** opens its panel |
 | D2 | Start with Test area, survivor and 3 bots | You go straight to the movement test area, standing on solid ground. One large dark bot chases you, two wander and run from it |
-| D3 | Let the monster bot reach you | Nothing happens: captures come in phase 3 |
+| D3 | Let the monster bot reach you | It grabs you, carries you for 5 seconds and lets go (see G9) |
 | D4 | Press **M** and choose **Be monster** | You respawn larger and dark. All bots become survivors and run from you |
 | D5 | As the monster, run, turn and climb. Press Q and V | Faster than a survivor, wider turns, slower climbing. No dash or slide, and no dash bar. No camera shake, and the feet do not sink or float. You are about 13 studs tall and see from head height |
-| D5b | As a survivor, let the monster bot come close, then get away from it | Breathing starts faint at about 90 studs, gets louder and faster as it approaches, and fades as you escape. The monster has no footsteps, and does not hear its own breathing |
-| D5c | Keep getting closer to the monster bot, then escape. Repeat as the monster | From about 45 studs a slow, steady heartbeat joins the breathing. Its rhythm stays the same and its volume rises. It stops when you escape. The monster never hears it |
+| D5b | As a survivor, let the monster bot come close, then get away from it | Breathing starts faint at about 90 studs, gets louder and faster as it approaches, and fades as you escape. You hear no footsteps from the monster |
+| D5c | As a survivor, keep getting closer to the monster bot, then escape | From about 45 studs a slow, steady heartbeat joins the breathing. Its rhythm stays the same and its volume rises. It stops when you escape |
 | D5d | Let the monster bot come next to you, take a few steps away, then escape for real | Breathing and heartbeat are loudest at about 28 studs and silent by about 18. A few steps away they stay silent. They come back only when the monster is about 40 studs away |
+| D5e | As the monster, stay far from every monkey, then walk toward one | You always hear your own breathing: calm while alone, louder and faster from about 60 studs. From about 45 studs your heartbeat joins it. Neither seems to come from one side, also while you turn |
+| D5f | As the monster, go right next to a monkey, take a few steps away, then leave it for real | Both fade from about 28 studs and are silent by about 18. A few steps away they stay silent. They come back only when every monkey you got next to is about 40 studs away, or dead |
+| D5g | As the monster, reset the character | The breathing stops when you die and starts again once after respawn, never doubled |
+| D5h | As the monster, walk, run, stop, jump and climb | Soft, heavy steps, faster and slightly louder when running, never two exactly alike. None while standing, in the air or on a wall |
+| D5i | **Local Server** with 2 players, one the monster. The monster runs next to the survivor, then becomes a survivor | Only the monster hears its steps. As a survivor it has the normal footsteps again |
 | D6 | Reset the character as the monster | Still the monster after respawn |
 | D7 | Add and remove bots, then **End match** | The number changes. Results show, then a vote (private) or the lobby (public) |
 | D8 | Back in the lobby, or in the next round without the tools | You are a survivor of normal size and there are no bots |
@@ -312,6 +317,26 @@ Still bot, not yet run in Studio:
 | B4 | In the server view, set the `Health` of `Workspace.StillBot.Humanoid` to 0 | It falls apart and comes back to the same place a few seconds later |
 | B5 | **End match** | The still bot is gone in the lobby and during the vote. In a private room it is back in the next round |
 
+Grab and release, not yet run in Studio. **E** or gamepad **X**, only as the monster:
+
+| # | Test | Expected result |
+|---|---|---|
+| G1 | **DEV TEST** as the monster. **M**, **Bring still bot**, close the menu and press **E** | The monkey flies into your right hand in about 0.2 seconds. You see your arm, the closed hand around it, and its face looking at you, to the right of the view |
+| G2 | Look up and down, turn, walk, sprint, jump and climb while holding it | It stays in the hand, faces you and flails its arms. Its real body never shows behind it, and it does not cover the middle of the view |
+| G3 | Press **E** again | It drops in front of you, lands upright and stays there. The hand goes back to normal |
+| G4 | Press **E** more than 12 studs away, with your back to it, and with a wall in between | Nothing |
+| G5 | Press **E** many times quickly. Press again right after a release | One grab or release per press, at most about 3 per second. The same monkey cannot be grabbed again for 1 second |
+| G6 | Chase a survivor bot at a sprint and press **E** as you reach it | You grab it without slowing down. After the release it runs away again |
+| G7 | Hold it and walk against a wall, then release | It is not released inside or behind the wall |
+| G8 | Press **E** as a survivor | Nothing |
+| G9 | **DEV TEST** as a survivor with a bot as the monster, and let it reach you | Your view turns to the monster's face, close up. You can look around, up to 80 degrees to each side, and turn with it. Looking down you see its hand around you. No camera shake. After 5 seconds you drop and can move and dash |
+| G10 | While held, press every movement key, and keep **Space** and **Q** held at the release | You cannot move while held. The held keys do nothing until pressed again |
+| G11 | **Local Server** with 3 players: one grabs, one is held, one watches | The one watching sees the monster's right arm stretched out, its hand closed around the monkey, and the monkey facing the monster. All three agree on who is held and when |
+| G12 | Same, with 0.1 s of incoming replication lag and **Ctrl+Shift+F6** open, on the held player's window | The view stays smooth. Some corrections are expected while held; they stop after the release |
+| G13 | While holding: reset the held player, then the monster. Close the held player's window, then the monster's | The other one is free each time, with a normal body, arms and camera |
+| G14 | While holding: **M** and **Be survivor**, **Random monster**, **Remove bot** until the held one is gone, **End match** | Nobody stays in the hand, and nothing is left floating |
+| G15 | Watch the server and client Output during all of the above | No errors, in particular none about access inside the simulation |
+
 Survivor skin, not yet run in Studio:
 
 | # | Test | Expected result |
@@ -327,6 +352,22 @@ Survivor skin, not yet run in Studio:
 | K9 | Watch the same player from two windows, and then several monkeys at once | Both windows show the same expression. The monkeys do not change at the same time |
 | K10 | **DEV TEST** with bots, one of them the monster. Reset the character | Survivor bots change faces too, the monster does not, and faces keep changing after a respawn |
 | K11 | **DEV TEST** as survivor with several bots, one of them the monster. Watch a survivor bot as the monster arrives, stays and leaves | From about 60 studs its face reacts at once, usually with fear, and stays afraid most of the time. Once the monster is beyond about 75 studs, faces go back to the normal mix |
+
+Squirrel voice and talking mouth, not yet run. V1 and V2 work in Studio. V1b to V1d need voice chat but only one account. The rest need voice chat: use the published game, with two accounts that have it and can hear each other.
+
+| # | Test | Expected result |
+|---|---|---|
+| V1 | **DEV TEST** on Test area with bots. **M**, **Bring still bot**, **Bots talk: on**, close the menu | Survivor mouths open and close slightly, in every expression, without leaving the muzzle |
+| V1b | Same place, with voice chat on, the microphone unmuted and headphones. **M**, **My voice: on**, close the menu and talk | You hear your own voice as a squirrel. The still bot's mouth follows your words and closes when you stop. The volume shows in the panel |
+| V1c | After answering yes to the voice panel, look at **Others hear** in the dev tools | It says **squirrel**. If it says **normal**, the server could not distort the voice |
+| V1d | End the match with either test on | You stop hearing yourself, and both tests are off in the next match |
+| V2 | In Studio, select `VoiceChatService` after connecting Rojo | `UseAudioApi` is **Enabled**. In Play, Output shows **Server started** and no red lines |
+| V3 | Join with voice chat on | A panel asks about the voice. The mouse is free until it is answered |
+| V4 | Answer yes and talk near the other player | They hear a high, squirrel-like voice, only once, coming from your character. Your mouth follows your words and closes when you stop or mute |
+| V5 | Answer no and talk | They hear your normal voice and your mouth does not move |
+| V6 | After a yes, reset the character, and change between survivor and monster | The voice stays distorted |
+| V7 | After answering, enter a match and return to the lobby | It does not ask again and the answer still applies |
+| V8 | Join with an account without voice chat | No panel |
 
 Monster skin, not yet run in Studio:
 

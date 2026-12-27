@@ -57,6 +57,13 @@ Rooms, codes and seats are stored in MemoryStore and always expire. A seat is cl
 ### Roles
 `RoleService` writes the `Role` attribute on the Player. The simulation picks that role's values from `RoleConfig` each step, so there is one movement code for both roles. The role changes only together with a respawn. The monster shares the players' collision group: characters pass through each other, and touching will be decided on the server in phase 3.
 
+### Grabbing: the server decides, the simulation holds, each client draws
+The grab key is an `InputAction` of the simulation (`GrabAction`), not a RemoteEvent, so a client cannot send a target or any other argument. `GrabService` reads it on the server, picks the survivor (role, alive, phase, distance, angle, no wall in between, rate) and decides every release. It checks both characters after every simulation step, so a death, respawn, disconnect, role change, new monster or the end of play always lets go. It decides in `PostSimulation`, where all properties can be read, and writes the state in the next simulation step.
+
+`Carry`, in the simulation, puts the held body in front of the monster on every step, from the attributes `HeldBy`, `HeldFrom` and `HeldTime` on the held Humanoid. `PlayerMovement` runs no move meanwhile. The two characters are not welded: they would become one assembly with two movement controllers. Another player's movement cannot be predicted exactly, so some corrections on the held player's client are expected; their camera does not follow the predicted body, so they should not show.
+
+What each player sees is separate. `GrabViewController` hides the real shapes on that client and draws copies (`HeldBody`): in the first-person hand for the monster's player, smaller and closer so it looks its real size next to the small first-person arms; at the end of the monster's real arm for everyone else; and for the held player, with the camera in the copy's head.
+
 ### Survivor skin
 Every survivor wears the same monkey body instead of their avatar, so they all have the same size and silhouette. `SkinService` applies a plain R15 body, hides it and welds massless shapes without collision to it; the hidden body still moves, collides and animates. The shapes are original and come from `MonkeySkinConfig`, with no uploaded assets. The server picks a random fur color when a player joins and writes it to the Player's `FurColor` attribute, which the first-person arms read. It lasts while the player is in that server, so in the published game it changes between the lobby and a match.
 
@@ -64,6 +71,13 @@ Every survivor wears the same monkey body instead of their avatar, so they all h
 The monster is built the same way, by the same `SkinBuilder`, from `MonsterSkinConfig`: an original pale creature with very long arms that ends in a torn waist. `RoleService` applies a plain R15 body at the size in `RoleConfig.MonsterBody`, and the shapes scale with it. Nothing comes from the player's avatar, so every monster looks the same. Its first-person arms use the skin's colors.
 
 Faces change at random between neutral, fear and confusion; fear is much more likely while a monster is close. `FaceService` picks the expression on the server, in the skin's `Expression` attribute, so everyone sees the same face. `FaceController` animates it on each client through the `SpecialMesh` of the face shapes only, never their parts or welds, so it cannot disturb the simulation.
+
+### Squirrel voice
+Voices in voice chat are pitched up, only for players who agree. `default.project.json` turns on `VoiceChatService.UseAudioApi`, so Roblox represents each voice with an `AudioDeviceInput` wired to an `AudioEmitter` in the character. `VoiceService` moves that wire on the server so it passes through an `AudioPitchShifter`; Roblox still decides who has voice and who hears whom.
+
+`VoiceConsentController` asks each player with voice chat once per visit, and the server keeps the answer in the Player's `VoiceEffect` attribute. The answer travels between the lobby and matches as a client teleport setting; a client can only change it for its own voice. Without a yes, the voice is neither distorted nor measured.
+
+The mouth follows the volume, which each client measures by itself with an `AudioAnalyzer` (`VoiceLevel`), because the server processes no audio. The volume is never stored or sent. `FaceController` adds the opening to the current expression.
 
 ### Who is the monster
 When a match opens its map, `MonsterService` picks one player at random, all with the same chance, and publishes the name. Clients announce it and keep it in the match HUD. If the monster leaves, another player is picked. With fewer than two candidates there is no monster. In test matches the bots are candidates too, or the developer fixes the role.
@@ -78,4 +92,6 @@ The lobby loads at (-5000, 0, 0) and match maps at (5000, 0, 0), so neither the 
 `StarterPlayer.CameraMode` is `LockFirstPerson`, set in `default.project.json`. `CursorController` hides the mouse cursor while the camera is in first person. Menus call `CursorController.SetMenuOpen`; while one is open, an invisible `Modal` button frees the mouse. The private room panel blocks movement with its own client-only `InputContext`, never by changing the replicated `GameplayContext`.
 
 ### Order of camera render steps
+`GrabViewController` (`Camera + 1`) places the held player's camera before the three below, and `CameraSmoothingController` does nothing while the player is held.
+
 Three controllers run after Roblox's camera scripts, in this order: `CursorController` (`Camera + 1`) reads the camera before it is offset, `CameraSmoothingController` (`Camera + 2`) moves it, and `FirstPersonArmsController` (`Camera + 3`) draws the arms at its final position.

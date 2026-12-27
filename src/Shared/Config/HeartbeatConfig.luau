@@ -1,5 +1,6 @@
 --!strict
--- The survivor's own heartbeat when a monster is close (client-only, cosmetic). It mixes with the
+-- The player's own heartbeat (client-only, cosmetic): a survivor's when a monster is close, and the
+-- monster's when a monkey is close. It mixes with the
 -- monster's breathing (MonsterBreathConfig). Made from a landing sound that ships with Roblox,
 -- slowed down and muffled. MonsterProximityConfig sets where it is loudest and where it stops. Distances are in studs and times in seconds.
 

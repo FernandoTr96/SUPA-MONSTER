@@ -12,6 +12,7 @@ local CONTEXT_NAME = "GameplayContext"
 -- Group modules, in the order they run each step.
 local GROUPS: { any } = {
 	require(script.PlayerMovement),
+	require(script.Carry), -- PlayerMovement stands aside for a held player
 }
 
 local Simulation = {}

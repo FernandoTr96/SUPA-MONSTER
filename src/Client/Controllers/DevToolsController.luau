@@ -15,9 +15,11 @@ local UiTheme = require(ReplicatedStorage.Shared.Config.UiTheme)
 local MatchState = require(ReplicatedStorage.Shared.Match.MatchState)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local CursorController = require(script.Parent.CursorController)
+local FaceController = require(script.Parent.FaceController)
 local LobbyMenuInputBlocker = require(script.Parent.LobbyMenuInputBlocker)
 local MatchHudController = require(script.Parent.MatchHudController)
 local MatchUi = require(script.Parent.MatchUi)
+local VoiceTest = require(script.Parent.Parent.Utility.VoiceTest)
 
 local MENU_NAME = "DevMenu"
 local LOBBY_GUI_NAME = "DevLobbyPanel"
@@ -28,6 +30,7 @@ local SPOT_KIND = "Dev"
 local PANEL_WIDTH = 300
 local BUTTON_HEIGHT = 36
 local ROW_GAP = 6
+local VOICE_STATUS_INTERVAL = 0.1 -- Seconds
 
 local SPOT_SIZE = Vector3.new(2, 3.5, 6)
 local SIGN_OFFSET = Vector3.new(5, 9, 0) -- From the spot, toward the wall
@@ -246,7 +249,52 @@ local function setUp()
 	addButton(matchPanel, 5, UiTheme.ButtonColor, function()
 		devRequest:FireServer("BringStillBot")
 	end)("Bring still bot")
-	addButton(matchPanel, 6, UiTheme.AccentColor, function()
+
+	-- Voice tests, on this client only. Both move the bots' mouths, so only one runs at a time.
+	local talkTest: "Off" | "Bots" | "Voice" = "Off"
+	local setBotsTalk: (string) -> ()
+	local setVoiceTest: (string) -> ()
+	local voiceStatus = Instance.new("TextLabel")
+	voiceStatus.Name = "VoiceStatus"
+	voiceStatus.LayoutOrder = 8
+	voiceStatus.Size = UDim2.fromScale(1, 0)
+	voiceStatus.AutomaticSize = Enum.AutomaticSize.Y
+	voiceStatus.BackgroundTransparency = 1
+	voiceStatus.Font = UiTheme.Font
+	voiceStatus.Text = ""
+	voiceStatus.TextColor3 = UiTheme.TextColor
+	voiceStatus.TextSize = UiTheme.BodyTextSize
+	voiceStatus.TextWrapped = true
+	voiceStatus.Visible = false
+	voiceStatus.Parent = matchPanel
+
+	local function setTalkTest(test: "Off" | "Bots" | "Voice")
+		if talkTest ~= test then
+			talkTest = test
+			VoiceTest.SetRunning(test == "Voice")
+			FaceController.SetBotTalk(test == "Bots", if test == "Voice" then VoiceTest.GetLevel else nil)
+			if test == "Voice" then
+				task.spawn(function()
+					while talkTest == "Voice" do
+						voiceStatus.Text = VoiceTest.GetStatus()
+						task.wait(VOICE_STATUS_INTERVAL)
+					end
+				end)
+			end
+		end
+		setBotsTalk(if test == "Bots" then "Bots talk: on" else "Bots talk: off")
+		setVoiceTest(if test == "Voice" then "My voice: on" else "My voice: off")
+		voiceStatus.Visible = test == "Voice"
+	end
+	setBotsTalk = addButton(matchPanel, 6, UiTheme.ButtonColor, function()
+		setTalkTest(if talkTest == "Bots" then "Off" else "Bots")
+	end)
+	setVoiceTest = addButton(matchPanel, 7, UiTheme.ButtonColor, function()
+		setTalkTest(if talkTest == "Voice" then "Off" else "Voice")
+	end)
+	setTalkTest("Off")
+
+	addButton(matchPanel, 9, UiTheme.AccentColor, function()
 		devRequest:FireServer("EndMatch")
 	end)("End match")
 
@@ -273,6 +321,9 @@ local function setUp()
 			setLobbyOpen(false)
 		end
 		prompt.Enabled = isLobby and not lobbyGui.Enabled
+		if MatchState.GetPhase() ~= "Playing" then
+			setTalkTest("Off")
+		end
 		renderMatch()
 	end
 	folder:GetAttributeChangedSignal("DevBots"):Connect(function()
