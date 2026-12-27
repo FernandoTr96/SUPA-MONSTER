@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.FirstPersonArmsConfig)
 local MonkeySkinConfig = require(ReplicatedStorage.Shared.Config.MonkeySkinConfig)
+local MonsterSkinConfig = require(ReplicatedStorage.Shared.Config.MonsterSkinConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local CameraSmoothingController = require(script.Parent.CameraSmoothingController)
@@ -177,13 +178,17 @@ local function buildModel(): Model
 	return newModel
 end
 
--- A survivor's arms match the body the other players see. The monster keeps the config's colors.
+-- The arms match the body the other players see.
 local function applyColors()
-	local furColor = if RoleConfig.GetRole(localPlayer) == "Survivor"
-		then MonkeySkinConfig.GetFurColor(localPlayer)
-		else nil
-	local armColor = furColor or Config.Look.Color
-	local handColor = if furColor then MonkeySkinConfig.GetSkinColor(furColor) else Config.Look.HandColor
+	local armColor, handColor = Config.Look.Color, Config.Look.HandColor
+	if RoleConfig.GetRole(localPlayer) == "Monster" then
+		armColor, handColor = MonsterSkinConfig.Colors.Hide, MonsterSkinConfig.Colors.Blood
+	else
+		local furColor = MonkeySkinConfig.GetFurColor(localPlayer)
+		if furColor then
+			armColor, handColor = furColor, MonkeySkinConfig.GetSkinColor(furColor)
+		end
+	end
 	for _, arm in arms do
 		arm.upper.Color = armColor
 		arm.fore.Color = armColor

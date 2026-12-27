@@ -322,11 +322,22 @@ Survivor skin, not yet run in Studio:
 | K4 | Sprint, dash and climb with **Ctrl+Shift+F6** open | Moves as before the skin: no camera shake, and the prediction success rate stays high |
 | K5 | Reset the character several times | The same color each time |
 | K6 | **DEV TEST** with 3 bots | Survivor bots are monkeys, each with its own color |
-| K7 | **Be monster**, then **Be survivor** | The monster keeps its large dark body and dark arms. Then the monkey and its color come back |
+| K7 | **Be monster**, then **Be survivor** | The monster has its own skin (see N1) and pale arms with bloody hands. Then the monkey and its color come back |
 | K8 | **Local Server** with 3 players, watch one face for a minute | Every 3 to 8 seconds it changes smoothly between neutral, fear (wide eyes, open shivering mouth) and confusion (one brow up, crooked mouth) |
 | K9 | Watch the same player from two windows, and then several monkeys at once | Both windows show the same expression. The monkeys do not change at the same time |
 | K10 | **DEV TEST** with bots, one of them the monster. Reset the character | Survivor bots change faces too, the monster does not, and faces keep changing after a respawn |
 | K11 | **DEV TEST** as survivor with several bots, one of them the monster. Watch a survivor bot as the monster arrives, stays and leaves | From about 60 studs its face reacts at once, usually with fear, and stays afraid most of the time. Once the monster is beyond about 75 studs, faces go back to the normal mix |
+
+Monster skin, not yet run in Studio:
+
+| # | Test | Expected result |
+|---|---|---|
+| N1 | **DEV TEST** with bots and a bot as the monster | About 13 studs tall, pale and gaunt, with a round bald head, empty black eye sockets, a huge curved grin full of teeth, very long arms bloody up to the elbows, and a torn waist with no legs. No avatar parts show |
+| N2 | Watch it stand, run and jump | The shapes follow the body with no gaps at the neck, shoulders or elbows. The claws do not sink far into the ground |
+| N3 | **Be monster** and look around, up and down | Pale arms with bloody hands. The camera is at head height and the skin never blocks the view |
+| N4 | As the monster, sprint, turn and climb with **Ctrl+Shift+F6** open | Moves as before the skin, and the prediction success rate stays high |
+| N5 | **Local Server**: two players with different avatars take turns as the monster | It looks the same with both |
+| N6 | As a survivor, look at the monster's face up close | Breathing and heartbeat go silent as before |
 
 In the published game, with at least two accounts:
 

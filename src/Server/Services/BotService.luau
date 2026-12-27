@@ -132,8 +132,7 @@ end
 local function createBot(role: Role, number: number): Bot?
 	local description: HumanoidDescription
 	if role == "Monster" then
-		description = Instance.new("HumanoidDescription")
-		RoleService.MakeMonsterDescription(description)
+		description = RoleService.MakeMonsterDescription()
 	else
 		description = SkinService.MakeDescription()
 	end

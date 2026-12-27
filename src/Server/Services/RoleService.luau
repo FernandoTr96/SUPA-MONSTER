@@ -6,8 +6,10 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MonsterSkinConfig = require(ReplicatedStorage.Shared.Config.MonsterSkinConfig)
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local SkinBuilder = require(script.Parent.Parent.Utility.SkinBuilder)
 
 type Role = RoleConfig.Role
 
@@ -22,29 +24,21 @@ local RoleService = {}
 
 local started = false
 
--- Turns a description into the monster's: larger, dark and without clothes or accessories. Also
--- used for the monster bot.
-function RoleService.MakeMonsterDescription(description: HumanoidDescription)
+-- A plain R15 body, larger and without clothes or accessories. The skin's shapes are placed for its
+-- proportions, so nothing comes from the player's avatar. Also used for the monster bot.
+function RoleService.MakeMonsterDescription(): HumanoidDescription
 	local body = RoleConfig.MonsterBody
+	local description = Instance.new("HumanoidDescription")
 	description.HeightScale = body.HeightScale
 	description.WidthScale = body.WidthScale
 	description.DepthScale = body.DepthScale
 	description.HeadScale = body.HeadScale
 	description.BodyTypeScale = 0
 	description.ProportionScale = 0
-	description.HeadColor = body.Color
-	description.TorsoColor = body.Color
-	description.LeftArmColor = body.Color
-	description.RightArmColor = body.Color
-	description.LeftLegColor = body.Color
-	description.RightLegColor = body.Color
-	description.Shirt = 0
-	description.Pants = 0
-	description.GraphicTShirt = 0
-	description:SetAccessories({}, true)
+	return description
 end
 
--- After the description is applied. Also used for the monster bot.
+-- After the description is applied: weight, camera height and skin. Also used for the monster bot.
 function RoleService.FinishMonsterBody(character: Model, humanoid: Humanoid)
 	local body = RoleConfig.MonsterBody
 	-- Keeps the weight of a normal body: the character controller has limited force and torque, and
@@ -68,6 +62,9 @@ function RoleService.FinishMonsterBody(character: Model, humanoid: Humanoid)
 		local cameraHeight = CAMERA_HEAD_HEIGHT + (root.Size.Y - NORMAL_ROOT_HEIGHT) / 2
 		humanoid.CameraOffset = Vector3.yAxis * (CAMERA_HEAD_HEIGHT * body.HeightScale - cameraHeight)
 	end
+
+	local bodyScale = Vector3.new(body.WidthScale, body.HeightScale, body.DepthScale)
+	SkinBuilder.Dress(character, MonsterSkinConfig, bodyScale, body.HeadScale)
 end
 
 -- The body grows from its center, which can leave the feet inside the floor.
@@ -97,10 +94,11 @@ local function applyMonsterBody(player: Player, character: Model)
 	if not humanoid or not humanoid:IsA("Humanoid") then
 		return
 	end
+	if not SkinBuilder.WaitForAppearance(player, character) then
+		return
+	end
 	local ok, problem = pcall(function()
-		local description = humanoid:GetAppliedDescription()
-		RoleService.MakeMonsterDescription(description)
-		humanoid:ApplyDescriptionAsync(description)
+		humanoid:ApplyDescriptionAsync(RoleService.MakeMonsterDescription())
 		RoleService.FinishMonsterBody(character, humanoid)
 		liftOutOfGround(character, humanoid)
 	end)

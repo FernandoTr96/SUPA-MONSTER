@@ -58,14 +58,13 @@ local RoleConfig = {
 	-- CollectionService tag of every monster character, player or bot.
 	MonsterTag = "Monster",
 
-	-- Temporary look of the monster, until it has its own model. The scales replace the avatar's
-	-- own, so every monster is the same size: about 13 studs tall, against 5 for a player.
+	-- Size of the monster: about 13 studs tall, against 5 for a player. Its look is in
+	-- MonsterSkinConfig.
 	MonsterBody = table.freeze({
 		HeightScale = 2.6, -- 1 is a normal body
 		WidthScale = 2.2,
 		DepthScale = 2.2,
 		HeadScale = 2.1,
-		Color = Color3.fromRGB(24, 18, 18),
 	}),
 }
 

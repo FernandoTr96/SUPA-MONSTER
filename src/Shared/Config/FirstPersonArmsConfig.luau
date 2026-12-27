@@ -12,7 +12,8 @@ return table.freeze({
 	PitchFollow = 0.7,
 
 	Look = table.freeze({
-		-- Colors of the monster's arms. A survivor's follow their skin (MonkeySkinConfig).
+		-- Colors until the player's skin is known. Then they follow it (MonkeySkinConfig,
+		-- MonsterSkinConfig).
 		Color = Color3.fromRGB(46, 36, 30), -- Dark fur
 		HandColor = Color3.fromRGB(70, 56, 48), -- Knuckles, a little lighter
 		Material = Enum.Material.SmoothPlastic,

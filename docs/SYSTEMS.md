@@ -8,12 +8,15 @@
 | LobbyConfig | `src/Shared/Config/LobbyConfig.luau` | Tunable lobby values: position, spots, simple room |
 | MatchConfig | `src/Shared/Config/MatchConfig.luau` | Tunable match values: players, times, maps, room codes, Studio overrides |
 | UiTheme | `src/Shared/Config/UiTheme.luau` | Colors, fonts and sizes shared by the menus and match HUD |
-| RoleConfig | `src/Shared/Config/RoleConfig.luau` | Movement values of each role, the monster's body, and how to read a player's role |
+| RoleConfig | `src/Shared/Config/RoleConfig.luau` | Movement values of each role, the monster's size, and how to read a player's role |
+| SkinShape | `src/Shared/Config/SkinShape.luau` | Type of the shapes that skins are made of |
+| MonsterSkinConfig | `src/Shared/Config/MonsterSkinConfig.luau` | The monster's body: shapes, colors and materials |
 | MonkeySkinConfig | `src/Shared/Config/MonkeySkinConfig.luau` | The survivors' monkey body: shapes, materials, range of random fur colors, and how to read a player's color |
 | MonkeyFaceConfig | `src/Shared/Config/MonkeyFaceConfig.luau` | The monkeys' expressions (neutral, fear, confused): how each changes the face, how long it lasts and how likely it is |
 | DevConfig | `src/Shared/Config/DevConfig.luau` | Values of the developer tools and bots |
 | Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
 | MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map, room code and monster as replicated attributes |
+| SkinBuilder | `src/Server/Utility/SkinBuilder.luau` | Hides an R15 body and welds a skin's shapes to it, at any body size |
 | RequestGuard | `src/Server/Utility/RequestGuard.luau` | Rate limit and type checks for client requests |
 | ServerKindService | `src/Server/Services/ServerKindService.luau` | Says whether this server is a lobby, a match or a local Studio test |
 | LobbyService | `src/Server/Services/LobbyService.luau` | Loads the lobby, owns the spawns and the two spots, and checks that a player is at a spot |

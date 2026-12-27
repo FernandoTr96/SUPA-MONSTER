@@ -1,20 +1,10 @@
 --!strict
 -- The survivors' monkey body: its colors and its shapes. SkinService builds it on the server.
--- Sizes and offsets are in studs, relative to the center of a part of a normal R15 body: X right,
--- Y up, -Z forward.
+-- Units as in SkinShape.
 
-export type Tint = "Fur" | "Skin" | "EyeWhite" | "Pupil" | "Mouth"
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-export type Shape = {
-	Name: string,
-	Attach: string, -- Body part it moves with
-	Size: Vector3, -- Every shape is an ellipsoid
-	Offset: Vector3,
-	Tint: Tint,
-	-- Adds a second one on the left: X is flipped, and a "Right" body part becomes the "Left" one.
-	Mirrored: boolean?,
-	CastShadow: boolean?,
-}
+local SkinShape = require(ReplicatedStorage.Shared.Config.SkinShape)
 
 -- On the Player, written by SkinService. The first-person arms use the same color.
 local FUR_COLOR_ATTRIBUTE = "FurColor"
@@ -27,7 +17,7 @@ local FUR_VALUE = NumberRange.new(0.55, 0.9)
 local SKIN_SATURATION_FACTOR = 0.6
 local SKIN_VALUE_FACTOR = 0.5
 
-local SHAPES: { Shape } = {
+local SHAPES: { SkinShape.Shape } = {
 	-- Torso. It ends at the hips: the legs are hidden.
 	{ Name = "Chest", Attach = "UpperTorso", Size = Vector3.new(2.3, 1.9, 1.35), Offset = Vector3.new(0, 0.05, 0), Tint = "Fur", CastShadow = true },
 	{ Name = "Belly", Attach = "UpperTorso", Size = Vector3.new(1.8, 1.9, 1.25), Offset = Vector3.new(0, -0.65, 0), Tint = "Fur", CastShadow = true },
@@ -71,7 +61,7 @@ local MonkeySkinConfig = {
 		EyeWhite = Enum.Material.SmoothPlastic,
 		Pupil = Enum.Material.SmoothPlastic,
 		Mouth = Enum.Material.SmoothPlastic,
-	} :: { [Tint]: Enum.Material },
+	} :: { [string]: Enum.Material },
 
 	EyeWhiteColor = Color3.fromRGB(236, 230, 214),
 	PupilColor = Color3.fromRGB(18, 14, 14),
