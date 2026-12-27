@@ -18,6 +18,7 @@
 | DevConfig | `src/Shared/Config/DevConfig.luau` | Values of the developer tools and bots |
 | Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
 | MatchState | `src/Shared/Match/MatchState.luau` | Phase, time left, votes, map, room code and monster as replicated attributes |
+| GrabTargeting | `src/Shared/Match/GrabTargeting.luau` | Which survivor a monster can reach: role, alive, distance, angle, no wall in between. GrabService decides with it; GrabPromptController uses it to show the key |
 | SkinBuilder | `src/Server/Utility/SkinBuilder.luau` | Hides an R15 body and welds a skin's shapes to it, at any body size |
 | RequestGuard | `src/Server/Utility/RequestGuard.luau` | Rate limit and type checks for client requests |
 | ServerKindService | `src/Server/Services/ServerKindService.luau` | Says whether this server is a lobby, a match or a local Studio test |
@@ -76,7 +77,7 @@
 | SpeedFovController | `src/Client/Controllers/SpeedFovController.luau` | Widens the field of view with horizontal speed so speed is felt in first person, plus a short kick when a dash starts (`ScreenEffectsConfig.DashFovKick`). The only writer of `FieldOfView`. Visual only |
 | CameraConfig | `src/Shared/Config/CameraConfig.luau` | Tunable camera and cursor values |
 | CursorController | `src/Client/Controllers/CursorController.luau` | Hides the mouse cursor in first person; shows it outside first person, while the Roblox menu is open and while a game menu is open. Frees the mouse for game menus |
-| HudConfig | `src/Shared/Config/HudConfig.luau` | Tunable values for the on-screen HUD: dash indicator size, position and colors |
+| HudConfig | `src/Shared/Config/HudConfig.luau` | Tunable values for the on-screen HUD: monster announcement, grab key prompt, and dash indicator size, position and colors |
 | DashCooldownController | `src/Client/Controllers/DashCooldownController.luau` | Client-only, visual. Small bar at the bottom center that fills while the dash recharges and greys out in the air once the jump-dash is spent. Reads movement state and never writes it |
 | DashStartDetector | `src/Client/Utility/DashStartDetector.luau` | Client-only helper. Sees a new dash when `DashCooldownLeft` jumps up by more than half the cooldown, and ignores prediction corrections. Used by FirstPersonArmsController, SpeedFovController, DashSpeedLinesController and DashJumpSoundController |
 | Envelope | `src/Client/Utility/Envelope.luau` | Client-only helper. Attack-hold-release strength curve for short visual effects |
@@ -89,6 +90,7 @@
 | FirstPersonArmsConfig | `src/Shared/Config/FirstPersonArmsConfig.luau` | Tunable values for the first-person arms: look, rig, poses, gait, reactions |
 | FirstPersonArmsController | `src/Client/Controllers/FirstPersonArmsController.luau` | Client-only, cosmetic. Draws procedural monkey arms in front of the camera that knuckle-walk with the character's ground speed (a gallop, longer when sprinting, with a capped pace), drag one hand while sliding, rise in the air, reach up the wall when climbing, slam on landing and take a pose that depends on the dash direction during a dash (pounce forward, guard backward, arm flung out sideways), also for a jump-dash. Reads movement state and never writes it |
 | GrabViewController | `src/Client/Controllers/GrabViewController.luau` | Client-only, visual. Shows the held survivor to the monster's player, to the held player (camera) and to everyone else |
+| GrabPromptController | `src/Client/Controllers/GrabPromptController.luau` | Client-only, visual. Shows the monster's player the grab key while a survivor can be grabbed, and hides it while they hold one. Nothing on touch, which cannot grab yet |
 | HeldBody | `src/Client/Utility/HeldBody.luau` | Copy of a held survivor with the closed hand and the monster's arm, for GrabViewController |
 | ArmSolver | `src/Client/Utility/ArmSolver.luau` | Two-bone arm math, for the first-person arms and the monster's arm |
 | FaceController | `src/Client/Controllers/FaceController.luau` | Client-only, cosmetic. Blends the other monkeys' faces to their current expression; a frightened face shivers. Opens the mouth with the volume of the player's voice (`MonkeyFaceConfig.Talk`) |

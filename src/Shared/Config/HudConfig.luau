@@ -9,6 +9,14 @@ return table.freeze({
 		MaxWidth = 560,
 	}),
 
+	-- The grab key, shown to the monster's player while a survivor is within reach.
+	GrabPrompt = table.freeze({
+		Label = "Grab",
+		HeightScale = 0.68, -- Middle of the prompt, from the top (0) to the bottom (1) of the screen
+		KeySize = 40,
+		LabelStrokeTransparency = 0.5, -- Dark outline, to read it over a bright map
+	}),
+
 	DashIndicator = table.freeze({
 		Enabled = true,
 		Label = "DASH",

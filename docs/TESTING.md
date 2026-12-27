@@ -335,7 +335,10 @@ Grab and release, not yet run in Studio. **E** or gamepad **X**, only as the mon
 | G12 | Same, with 0.1 s of incoming replication lag and **Ctrl+Shift+F6** open, on the held player's window | The view stays smooth. Some corrections are expected while held; they stop after the release |
 | G13 | While holding: reset the held player, then the monster. Close the held player's window, then the monster's | The other one is free each time, with a normal body, arms and camera |
 | G14 | While holding: **M** and **Be survivor**, **Random monster**, **Remove bot** until the held one is gone, **End match** | Nobody stays in the hand, and nothing is left floating |
-| G15 | Watch the server and client Output during all of the above | No errors, in particular none about access inside the simulation |
+| G15 | As the monster, walk up to the still bot, then back away, turn your back and put a wall in between | **E** and "Grab" appear below the middle of the screen only while a press would grab it. With a gamepad in use it shows **X** (Square on PlayStation) |
+| G16 | Grab it, hold it near another monkey, then release | The key disappears on the grab and stays hidden while you hold it. It comes back about 1 second after the release |
+| G17 | Stand next to other monkeys as a survivor, in the lobby and in a match. As the monster, stand next to one during the results | The key never appears |
+| G18 | Watch the server and client Output during all of the above | No errors, in particular none about access inside the simulation |
 
 Survivor skin, not yet run in Studio:
 

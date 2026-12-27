@@ -15,21 +15,16 @@ local RunService = game:GetService("RunService")
 
 local GrabConfig = require(ReplicatedStorage.Shared.Config.GrabConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local GrabTargeting = require(ReplicatedStorage.Shared.Match.GrabTargeting)
 local MatchState = require(ReplicatedStorage.Shared.Match.MatchState)
 local Carry = require(ReplicatedStorage.Shared.Simulation.Carry)
 
 local CONTEXT_NAME = "GameplayContext" -- Made by Simulation
 local ACTION_NAME = "GrabAction" -- Declared in Carry
-local FLAT = Vector3.new(1, 0, 1)
 -- Before Simulation, which uses the default of 2000: a change takes effect in the same step.
 local SIMULATION_PRIORITY = 1900
 
-type Body = {
-	Model: Model,
-	Humanoid: Humanoid,
-	Root: BasePart,
-	Player: Player?, -- nil for a bot
-}
+type Body = GrabTargeting.Body
 
 type Hold = {
 	Carrier: Body,
@@ -51,32 +46,11 @@ local pressEndsAt: { [Player]: number } = {}
 -- Until when a released character cannot be grabbed.
 local safeUntil: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
-local function getLivingBody(model: Model?): Body?
-	if not model or not model:IsDescendantOf(workspace) then
-		return nil
-	end
-	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	local root = humanoid and humanoid.RootPart
-	if not humanoid or not root or humanoid.Health <= 0 then
-		return nil
-	end
-	return { Model = model, Humanoid = humanoid, Root = root, Player = Players:GetPlayerFromCharacter(model) }
-end
-
--- A player has the role; a bot has the tag.
-local function hasRole(body: Body, role: RoleConfig.Role): boolean
-	if body.Player then
-		return RoleConfig.GetRole(body.Player) == role
-	end
-	local tag = if role == "Monster" then RoleConfig.MonsterTag else RoleConfig.SurvivorBotTag
-	return CollectionService:HasTag(body.Model, tag)
-end
-
 -- Still the same living character on the same side. Fails after a death, a respawn, a change of
 -- role, or when the player or bot is gone.
 local function isStillValid(body: Body, role: RoleConfig.Role): boolean
-	local current = getLivingBody(body.Model)
-	return current ~= nil and current.Root == body.Root and current.Player == body.Player and hasRole(current, role)
+	local current = GrabTargeting.GetLivingBody(body.Model)
+	return current ~= nil and current.Root == body.Root and current.Player == body.Player and GrabTargeting.HasRole(current, role)
 end
 
 local function isPlaying(): boolean
@@ -92,57 +66,8 @@ local function isHeldByAnyone(model: Model): boolean
 	return false
 end
 
--- How good a target is, lower is better, or nil if it cannot be reached.
-local function getScore(carrier: Body, victim: Body): number?
-	local reach = GrabConfig.Reach
-	local offset = victim.Root.Position - carrier.Root.Position
-	local flat = offset * FLAT
-	local distance = flat.Magnitude
-	if distance > reach.Distance or math.abs(offset.Y) > reach.Height then
-		return nil
-	end
-
-	local look = carrier.Root.CFrame.LookVector * FLAT
-	local facing = if distance > 0 and look.Magnitude > 0 then look.Unit:Dot(flat.Unit) else 1
-	if distance > reach.TouchingDistance and facing < math.cos(math.rad(reach.MaxAngle)) then
-		return nil
-	end
-
-	local eyes = carrier.Root.Position + Vector3.yAxis * carrier.Root.Size.Y * reach.EyeHeight
-	local params = Carry.MakeRaycastParams({ carrier.Model, victim.Model })
-	if workspace:Raycast(eyes, victim.Root.Position - eyes, params) then
-		return nil -- A wall in between
-	end
-	return distance * (2 - facing) -- Close, and where the monster looks
-end
-
-local function findVictim(carrier: Body): Body?
-	local candidates: { Instance } = CollectionService:GetTagged(RoleConfig.SurvivorBotTag)
-	for _, player in Players:GetPlayers() do
-		if player.Character then
-			table.insert(candidates, player.Character)
-		end
-	end
-
-	local best: Body? = nil
-	local bestScore = math.huge
-	local now = os.clock()
-	for _, candidate in candidates do
-		local body = if candidate:IsA("Model") then getLivingBody(candidate) else nil
-		if
-			not body
-			or not hasRole(body, "Survivor")
-			or isHeldByAnyone(body.Model)
-			or now < (safeUntil[body.Model] or 0)
-		then
-			continue
-		end
-		local score = getScore(carrier, body)
-		if score and score < bestScore then
-			best, bestScore = body, score
-		end
-	end
-	return best
+local function isAvailable(model: Model): boolean
+	return not isHeldByAnyone(model) and os.clock() >= (safeUntil[model] or 0)
 end
 
 local function beginHold(carrier: Body, victim: Body)
@@ -175,11 +100,11 @@ end
 -- Grabs the best survivor within reach of a monster's character. False if there is none, or if the
 -- monster cannot grab now.
 function GrabService.TryGrab(carrierModel: Model): boolean
-	local carrier = getLivingBody(carrierModel)
-	if not carrier or not isPlaying() or holds[carrierModel] or not hasRole(carrier, "Monster") then
+	local carrier = GrabTargeting.GetLivingBody(carrierModel)
+	if not carrier or not isPlaying() or holds[carrierModel] or not GrabTargeting.HasRole(carrier, "Monster") then
 		return false
 	end
-	local victim = findVictim(carrier)
+	local victim = GrabTargeting.FindVictim(carrier, isAvailable)
 	if not victim then
 		return false
 	end
