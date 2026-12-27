@@ -20,7 +20,7 @@ Phase 1 does not end until basic movement is fun in a test scene.
 
 Phase 2 starts with the base multiplayer (Fernando's decision, 2026-12-26). It brings forward part of phase 5, the wait, vote, play and results loop, and part of phase 6, three empty maps. Winning, losing and role changes per round stay in phase 5; map content stays in phase 6.
 
-Grabbing and releasing survivors was brought forward from phase 3 at Fernando's request (2026-12-26). It is built but not yet tested in Studio. Killing stays in phase 3.
+Grabbing and releasing survivors was brought forward from phase 3 at Fernando's request (2026-12-26). It is built but not yet tested in Studio. Throwing the held survivor, with deadly impacts, was added the same day, also at Fernando's request and also untested. Killing in the hand stays in phase 3.
 
 The monster is played by a player, not by AI (Fernando's decision, 2026-12-25). It reuses the player movement simulation with its own values: faster than a sprinting survivor on open ground, slower at turning and climbing. It climbs walls, breaks obstacles instead of going around them, and grabs survivors in its hands, then kills them with a button press. Survivors escape with walls, slides and the dash. The monster is picked at random among the players when a match starts, and everyone is told who it is (Fernando's decision, 2026-12-26). Still open: bots when too few players join, and whether a grabbed survivor can break free.
 

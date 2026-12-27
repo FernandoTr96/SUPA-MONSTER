@@ -15,9 +15,11 @@ local GrabService = require(script.Parent.Services.GrabService)
 local LobbyService = require(script.Parent.Services.LobbyService)
 local MatchmakingService = require(script.Parent.Services.MatchmakingService)
 local MatchService = require(script.Parent.Services.MatchService)
+local MonkeyBodyService = require(script.Parent.Services.MonkeyBodyService)
 local MonsterService = require(script.Parent.Services.MonsterService)
 local RoleService = require(script.Parent.Services.RoleService)
 local SkinService = require(script.Parent.Services.SkinService)
+local ThrowService = require(script.Parent.Services.ThrowService)
 local VoiceService = require(script.Parent.Services.VoiceService)
 
 local serverSize = GameConfig.ServerSize
@@ -43,8 +45,10 @@ CharacterService.Start()
 RoleService.Start()
 SkinService.Start()
 FaceService.Start()
+MonkeyBodyService.Start()
 MonsterService.Start()
 GrabService.Start()
+ThrowService.Start()
 Simulation.Start()
 
 -- MatchService registers its room callbacks before matchmaking can call them.

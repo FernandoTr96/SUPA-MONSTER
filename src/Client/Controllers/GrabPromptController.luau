@@ -7,7 +7,6 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local GrabConfig = require(ReplicatedStorage.Shared.Config.GrabConfig)
 local HudConfig = require(ReplicatedStorage.Shared.Config.HudConfig)
@@ -17,11 +16,10 @@ local GrabTargeting = require(ReplicatedStorage.Shared.Match.GrabTargeting)
 local MatchState = require(ReplicatedStorage.Shared.Match.MatchState)
 local Carry = require(ReplicatedStorage.Shared.Simulation.Carry)
 local MatchUi = require(script.Parent.MatchUi)
+local KeyText = require(script.Parent.Parent.Utility.KeyText)
 
 local GUI_NAME = "GrabPrompt"
 local ROOT_NAME = "HumanoidRootPart"
--- Gamepad buttons are named ButtonX, ButtonSquare and so on; keyboard keys never start like this.
-local GAMEPAD_KEY_PREFIX = "Button"
 
 local Config = HudConfig.GrabPrompt
 
@@ -31,27 +29,6 @@ local localPlayer = Players.LocalPlayer
 local started = false
 -- Until when a released character cannot be grabbed again, as in GrabService.
 local safeUntil: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
-
--- Name of the grab key on the device in use, or nil on touch, which has no way to grab yet.
-local function getKeyText(): string?
-	local preferred = UserInputService.PreferredInput
-	if preferred == Enum.PreferredInput.Touch then
-		return nil
-	end
-	local wantsGamepad = preferred == Enum.PreferredInput.Gamepad
-	for _, key in GrabConfig.Keys do
-		local isGamepadKey = string.find(key.Name, GAMEPAD_KEY_PREFIX, 1, true) == 1
-		if isGamepadKey == wantsGamepad then
-			-- What is printed on this player's keyboard or gamepad.
-			local text = UserInputService:GetStringForKeyCode(key)
-			if text == "" then
-				text = key.Name
-			end
-			return (string.gsub(text, `^{GAMEPAD_KEY_PREFIX}`, ""))
-		end
-	end
-	return nil
-end
 
 local function isHolding(character: Model): boolean
 	for _, victim in CollectionService:GetTagged(RoleConfig.HeldTag) do
@@ -144,7 +121,7 @@ local function setUp()
 		safeUntil[victim] = os.clock() + GrabConfig.Timing.RegrabDelay
 	end)
 	RunService.RenderStepped:Connect(function()
-		local text = if canGrab() then getKeyText() else nil
+		local text = if canGrab() then KeyText.Get(GrabConfig.Keys) else nil
 		if text then
 			key.Text = text
 		end

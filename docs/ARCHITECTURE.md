@@ -66,6 +66,18 @@ The rules of who is within reach are in `GrabTargeting`, shared so that `GrabPro
 
 What each player sees is separate. `GrabViewController` hides the real shapes on that client and draws copies (`HeldBody`): in the first-person hand for the monster's player, smaller and closer so it looks its real size next to the small first-person arms; at the end of the monster's real arm for everyone else; and for the held player, with the camera in the copy's head.
 
+### Throwing: a flight in the simulation, impacts on the server
+The monster holds **F** or gamepad **R1** to charge and lets go to throw. The key is an `InputAction` like the grab. The server cannot see a client's camera, so the look direction is a second action, `ThrowAimAction`: the server creates it with a `Scriptable` binding and `ThrowController` fires it. `ThrowService` accepts only a unit vector, counts the charge itself, and throws straight ahead if no valid direction arrives.
+
+`Thrown`, in the simulation, flies the body from the attributes `ThrownTimeLeft` and `ThrownVelocity`. `PlayerMovement` runs no move meanwhile. Sweeps at the height of the head, the middle and the hips find walls and ground, because a standing character hovers and never touches the floor, and an unexplained loss of speed also counts as a hit. Teleports do not. Characters do not collide with each other, so `ThrowService` checks the path of the body against the other survivors on the server; a survivor that is hit is launched too.
+
+Each impact is reported once, to `MonkeyImpact.Apply(victim, position, velocity, attacker)`. It is the only place where a throw becomes damage. It uses plain Humanoid health.
+
+What it looks and sounds like is up to each client. `ThrowFlightController` draws a tumbling copy, because turning the real body would disturb its movement. The server sends each impact in the `ThrowImpact` RemoteEvent, and `ThrowImpactController` adds sounds, dust, a shake and, above a strength, blood. The stains are made on each client, so their exact places differ between players.
+
+### Dead bodies
+Roblox removes a character when its player respawns, so a dead monkey's body is a separate model. `MonkeyBodyService` moves the skin's shapes to a few jointed boxes that keep the character's speed, in the players' collision group: they collide with the map and pass through characters. At rest they are anchored. They stay until the match ends, up to `MonkeyBodyConfig.MaxCount`. The server alone moves them; clients do not predict them. Hard hits of a body use the same `ThrowImpact` event as a throw.
+
 ### Survivor skin
 Every survivor wears the same monkey body instead of their avatar, so they all have the same size and silhouette. `SkinService` applies a plain R15 body, hides it and welds massless shapes without collision to it; the hidden body still moves, collides and animates. The shapes are original and come from `MonkeySkinConfig`, with no uploaded assets. The server picks a random fur color when a player joins and writes it to the Player's `FurColor` attribute, which the first-person arms read. It lasts while the player is in that server, so in the published game it changes between the lobby and a match.
 

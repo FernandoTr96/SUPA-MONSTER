@@ -9,13 +9,16 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DevConfig = require(ReplicatedStorage.Shared.Config.DevConfig)
+local GrabConfig = require(ReplicatedStorage.Shared.Config.GrabConfig)
 local MovementConfig = require(ReplicatedStorage.Shared.Config.MovementConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
 local Carry = require(ReplicatedStorage.Shared.Simulation.Carry)
+local Thrown = require(ReplicatedStorage.Shared.Simulation.Thrown)
 local GrabService = require(script.Parent.GrabService)
 local MapService = require(script.Parent.MapService)
 local RoleService = require(script.Parent.RoleService)
 local SkinService = require(script.Parent.SkinService)
+local ThrowService = require(script.Parent.ThrowService)
 
 type Role = RoleConfig.Role
 
@@ -47,19 +50,24 @@ local function isAlive(humanoid: Humanoid?): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
--- Positions of the living players and bots with a role, except those in a monster's hand.
+-- In a monster's hand, or thrown.
+local function isHelpless(root: BasePart): boolean
+	return Carry.IsHeld(root) or Thrown.IsThrown(root)
+end
+
+-- Positions of the living players and bots with a role, except those held or thrown.
 local function getPositions(role: Role): { Vector3 }
 	local positions = {}
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = humanoid and humanoid.RootPart
-		if root and isAlive(humanoid) and not Carry.IsHeld(root) and RoleService.GetRole(player) == role then
+		if root and isAlive(humanoid) and not isHelpless(root) and RoleService.GetRole(player) == role then
 			table.insert(positions, root.Position)
 		end
 	end
 	for _, bot in bots do
-		if bot.Role == role and isAlive(bot.Humanoid) and not Carry.IsHeld(bot.Root) then
+		if bot.Role == role and isAlive(bot.Humanoid) and not isHelpless(bot.Root) then
 			table.insert(positions, bot.Root.Position)
 		end
 	end
@@ -186,7 +194,7 @@ local function follow(bot: Bot, destination: Vector3, isCurrent: () -> boolean)
 	local ok = pcall(function()
 		path:ComputeAsync(bot.Root.Position, destination)
 	end)
-	if not isCurrent() or Carry.IsHeld(bot.Root) then
+	if not isCurrent() or isHelpless(bot.Root) then
 		return
 	end
 	if not ok or path.Status ~= Enum.PathStatus.Success then
@@ -224,7 +232,7 @@ local function follow(bot: Bot, destination: Vector3, isCurrent: () -> boolean)
 				return
 			end
 			task.wait()
-			if not isCurrent() or Carry.IsHeld(bot.Root) then
+			if not isCurrent() or isHelpless(bot.Root) then
 				return
 			end
 		end
@@ -234,7 +242,7 @@ end
 local function runBot(bot: Bot, isCurrent: () -> boolean)
 	local ground = RoleConfig.GetMovement(bot.Role).Ground
 	while isCurrent() do
-		if Carry.IsHeld(bot.Root) then
+		if isHelpless(bot.Root) then
 			task.wait()
 			continue
 		end
@@ -247,14 +255,22 @@ local function runBot(bot: Bot, isCurrent: () -> boolean)
 	end
 end
 
--- A monster bot grabs whoever it reaches, carries them for a while and lets go, so that being held
--- can be tested alone. GrabService applies the same rules as for a player.
+-- A monster bot grabs whoever it reaches, carries them for a while and throws them at another
+-- survivor, or straight ahead, so that being held and thrown can be tested alone. GrabService and
+-- ThrowService apply the same rules as for a player.
 local function runGrabs(bot: Bot, isCurrent: () -> boolean)
 	local config = Config.Grab
 	while isCurrent() do
 		if GrabService.TryGrab(bot.Model) then
 			task.wait(config.HoldTime)
-			GrabService.Release(bot.Model)
+			local target = if config.Throws then getNearest(bot.Root.Position, getPositions("Survivor")) else nil
+			local eyes = bot.Root.Position + Vector3.yAxis * bot.Root.Size.Y * GrabConfig.Reach.EyeHeight
+			local offset = if target then target - eyes else Vector3.zero
+			local aim = if offset.Magnitude > 0 then offset.Unit else nil
+			local charge = random:NextNumber(config.ThrowCharge.Min, config.ThrowCharge.Max)
+			if not config.Throws or not ThrowService.Throw(bot.Model, charge, aim) then
+				GrabService.Release(bot.Model)
+			end
 			task.wait(config.RestTime)
 		else
 			task.wait(config.TryInterval)

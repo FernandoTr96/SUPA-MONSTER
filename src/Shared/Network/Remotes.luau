@@ -9,6 +9,7 @@
 --   CastVote(mapId)               vote for a map, or change the vote
 --   DevRequest(action, ...)       test tools, only accepted from developers (DevService)
 --   SetVoiceEffect(isAccepted)    allow or refuse the squirrel voice on the player's own voice
+--   ThrowImpact(victim, position, normal, speed)   server to clients: a thrown body hit something
 --   DevAccess()                   server to client: this player is a developer
 --   LobbyStatus(status, error?)   server to client: progress of the player's lobby request
 
@@ -26,6 +27,7 @@ export type RemoteName =
 	| "CastVote"
 	| "DevRequest"
 	| "SetVoiceEffect"
+	| "ThrowImpact"
 	| "DevAccess"
 	| "LobbyStatus"
 
@@ -50,6 +52,7 @@ local NAMES: { RemoteName } = {
 	"CastVote",
 	"DevRequest",
 	"SetVoiceEffect",
+	"ThrowImpact",
 	"DevAccess",
 	"LobbyStatus",
 }

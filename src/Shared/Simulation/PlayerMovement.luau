@@ -12,6 +12,7 @@ local JumpControl = require(script.Parent.JumpControl)
 local Momentum = require(script.Parent.Momentum)
 local Slide = require(script.Parent.Slide)
 local Steering = require(script.Parent.Steering)
+local Thrown = require(script.Parent.Thrown)
 local MovementState = require(script.Parent.MovementState)
 
 local MIN_MOVE_INPUT = 0.1
@@ -268,7 +269,7 @@ local function simulateJump(controllerManager: ControllerManager, root: BasePart
 	}, deltaTime)
 end
 
--- In the monster's hand: no move runs. Keys held now do not count as new presses after the release.
+-- In the monster's hand, or thrown: no move runs. Keys held now do not count as new presses afterward.
 local function suspend(movement: Movement, humanoid: Humanoid, root: BasePart, context: Instance)
 	local isJumpHeld = isActionHeld(context, "ClimbAction")
 	Dash.Cancel(root, isActionHeld(context, "DashAction"))
@@ -289,7 +290,7 @@ function PlayerMovement.SimulatePlayer(player: Player, humanoid: Humanoid, root:
 		return
 	end
 	local movement = RoleConfig.GetMovement(RoleConfig.GetRole(player))
-	if Carry.IsHeld(root) then
+	if Carry.IsHeld(root) or Thrown.IsThrown(root) then
 		suspend(movement, humanoid, root, context)
 		return
 	end

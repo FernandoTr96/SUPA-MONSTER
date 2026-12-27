@@ -15,6 +15,7 @@ local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local RequestGuard = require(script.Parent.Parent.Utility.RequestGuard)
 local MapService = require(script.Parent.MapService)
 local MatchmakingService = require(script.Parent.MatchmakingService)
+local MonkeyBodyService = require(script.Parent.MonkeyBodyService)
 local MonsterService = require(script.Parent.MonsterService)
 local RoomRegistryService = require(script.Parent.RoomRegistryService)
 
@@ -224,6 +225,7 @@ local function closeMap()
 		mapClosingCallback()
 	end
 	MonsterService.Stop()
+	MonkeyBodyService.Clear()
 	MapService.Unload()
 end
 

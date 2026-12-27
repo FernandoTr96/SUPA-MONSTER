@@ -112,6 +112,12 @@ function GrabService.TryGrab(carrierModel: Model): boolean
 	return true
 end
 
+-- The character that this one holds, or nil.
+function GrabService.GetVictim(carrierModel: Model): Model?
+	local hold = holds[carrierModel]
+	return if hold then hold.Victim.Model else nil
+end
+
 -- Lets go of whoever this character holds, if anyone.
 function GrabService.Release(carrierModel: Model)
 	local hold = holds[carrierModel]

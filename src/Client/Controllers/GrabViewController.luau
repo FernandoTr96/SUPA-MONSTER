@@ -18,8 +18,10 @@ local GrabConfig = require(ReplicatedStorage.Shared.Config.GrabConfig)
 local MonkeySkinConfig = require(ReplicatedStorage.Shared.Config.MonkeySkinConfig)
 local MonsterSkinConfig = require(ReplicatedStorage.Shared.Config.MonsterSkinConfig)
 local RoleConfig = require(ReplicatedStorage.Shared.Config.RoleConfig)
+local ThrowConfig = require(ReplicatedStorage.Shared.Config.ThrowConfig)
 local Carry = require(ReplicatedStorage.Shared.Simulation.Carry)
 local FirstPersonArmsController = require(script.Parent.FirstPersonArmsController)
+local ThrowController = require(script.Parent.ThrowController)
 local HeldBody = require(script.Parent.Parent.Utility.HeldBody)
 
 local RENDER_STEP_NAME = "GrabView"
@@ -87,11 +89,19 @@ local function getShapesToHide(victim: Model, monkeySkin: Instance, monsterSkin:
 	return hidden
 end
 
+-- How far the hand is pulled back for a throw. It trembles as the charge fills up.
+local function getThrowOffset(time: number): Vector3
+	local config = ThrowConfig.View
+	local charge = ThrowController.GetCharge()
+	local tremble = math.sin(time * config.TrembleSpeed * 2 * math.pi) * config.Tremble * charge
+	return config.PullBack * charge + Vector3.xAxis * tremble
+end
+
 -- Body frame and size in the monster's own view: from where the survivor really was to the hand.
 local function getFirstPersonBody(view: View, armsFrame: CFrame): (CFrame, number)
 	local config = GrabConfig.FirstPerson
 	local position = config.Offset
-	local inHand = armsFrame * CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+	local inHand = armsFrame * CFrame.new(getThrowOffset(view.Time)) * CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
 	local progress = Carry.GetProgress(view.Time)
 	local from = view.CarrierRoot.CFrame * Carry.GetHeldFrom(view.Root)
 	return from:Lerp(inHand, progress), 1 + (config.Scale - 1) * progress

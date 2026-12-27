@@ -14,6 +14,9 @@
 | MonkeySkinConfig | `src/Shared/Config/MonkeySkinConfig.luau` | The survivors' monkey body: shapes, materials, range of random fur colors, and how to read a player's color |
 | MonkeyFaceConfig | `src/Shared/Config/MonkeyFaceConfig.luau` | The monkeys' expressions (neutral, fear, confused): how each changes the face, how long it lasts and how likely it is |
 | GrabConfig | `src/Shared/Config/GrabConfig.luau` | Values of the grab: keys, reach, times, where the body is held, what each player sees, and the shapes of the closed hand |
+| ThrowConfig | `src/Shared/Config/ThrowConfig.luau` | Values of the throw: keys, charge, speeds, flight, impacts, hitting other survivors, and provisional damage |
+| MonkeyBodyConfig | `src/Shared/Config/MonkeyBodyConfig.luau` | Pieces, joints and limits of the bodies that dead monkeys leave |
+| ThrowEffectsConfig | `src/Shared/Config/ThrowEffectsConfig.luau` | Look and sound of a throw: tumbling, trail, impact sounds, dust, blood and camera shake |
 | VoiceConfig | `src/Shared/Config/VoiceConfig.luau` | The squirrel voice: on/off, pitch of each role, and the text of the question asked first |
 | DevConfig | `src/Shared/Config/DevConfig.luau` | Values of the developer tools and bots |
 | Remotes | `src/Shared/Network/Remotes.luau` | Creates and finds the lobby and match RemoteEvents |
@@ -34,8 +37,11 @@
 | VoiceService | `src/Server/Services/VoiceService.luau` | Puts a pitch shifter in the voice chat of players who agreed. Validates `SetVoiceEffect` and writes the `VoiceEffect` attribute on the Player |
 | MonsterService | `src/Server/Services/MonsterService.luau` | Picks the monster at random when a match starts, replaces it if it leaves, and publishes who it is |
 | GrabService | `src/Server/Services/GrabService.luau` | Decides every grab and release (E or gamepad X, only the monster) and lets go when either side dies, respawns, leaves or changes role, or play ends. Writes the `Held` tag |
+| ThrowService | `src/Server/Services/ThrowService.luau` | Decides every throw (hold F or gamepad R1, let go), counts the charge, finds the survivors that the body hits and reports each impact once |
+| MonkeyBodyService | `src/Server/Services/MonkeyBodyService.luau` | Leaves a loose body for each monkey that dies during a match, player or bot, until the match ends |
+| MonkeyImpact | `src/Server/Utility/MonkeyImpact.luau` | The one place where an impact becomes damage. Humanoid health until the damage system is connected |
 | DevService | `src/Server/Services/DevService.luau` | Decides who is a developer and checks every request of the test tools |
-| BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases, grabs, carries for 5 seconds and lets go (`DevConfig.Bot.Grab`). Roblox pathfinding |
+| BotService | `src/Server/Services/BotService.luau` | Bots for test matches: survivors that flee, a monster that chases, grabs, carries for 5 seconds and throws (`DevConfig.Bot.Grab`). Roblox pathfinding |
 | StillBotService | `src/Server/Services/StillBotService.luau` | One bot that stands still in test matches, to try things on |
 | MatchService | `src/Server/Services/MatchService.luau` | Runs waiting, vote, play and results. Validates votes. Writes MatchState, except for the monster |
 | MapService | `src/Server/Services/MapService.luau` | Loads one map, or an empty walled one, and places players and bots in it, the monster away from the survivors |
@@ -61,6 +67,7 @@
 | Simulation | `src/Shared/Simulation/init.luau` | Runs gameplay on client and server under Server Authority, and gives each player their input actions |
 | PlayerMovement | `src/Shared/Simulation/PlayerMovement.luau` | Player movement mechanics. Sprint (Left Shift, gamepad L3), dash (Q, gamepad Y) on the ground plus one jump-dash per jump in the air, slide (V or gamepad B while sprinting), wall climb (hold jump, slows as climbing time runs out), backward wall jump (while climbing, press jump again, or hold it and move back), acceleration, braking and air control. Calls Momentum, Slide, Steering, JumpControl and Dash |
 | Carry | `src/Shared/Simulation/Carry.luau` | Keeps a held survivor in front of the monster, closer if there is a wall. Declares the grab key |
+| Thrown | `src/Shared/Simulation/Thrown.luau` | Flight of a thrown survivor until it hits the map. Declares the throw key and the aim |
 | MovementState | `src/Shared/Simulation/MovementState.luau` | Reads and writes the movement state, kept as attributes on the Humanoid |
 | Momentum | `src/Shared/Simulation/Momentum.luau` | Speed the controllers aim for. Keeps speed on landing and lets it bleed off, and steers in the air without braking. Writes `Humanoid.WalkSpeed` from the `MoveSpeed` attribute |
 | Steering | `src/Shared/Simulation/Steering.luau` | Sharp cornering on the ground: turns the velocity toward the pressed direction and keeps most of the speed. Sharp reversals brake through the ground controller |
@@ -91,6 +98,13 @@
 | FirstPersonArmsController | `src/Client/Controllers/FirstPersonArmsController.luau` | Client-only, cosmetic. Draws procedural monkey arms in front of the camera that knuckle-walk with the character's ground speed (a gallop, longer when sprinting, with a capped pace), drag one hand while sliding, rise in the air, reach up the wall when climbing, slam on landing and take a pose that depends on the dash direction during a dash (pounce forward, guard backward, arm flung out sideways), also for a jump-dash. Reads movement state and never writes it |
 | GrabViewController | `src/Client/Controllers/GrabViewController.luau` | Client-only, visual. Shows the held survivor to the monster's player, to the held player (camera) and to everyone else |
 | GrabPromptController | `src/Client/Controllers/GrabPromptController.luau` | Client-only, visual. Shows the monster's player the grab key while a survivor can be grabbed, and hides it while they hold one. Nothing on touch, which cannot grab yet |
+| ThrowController | `src/Client/Controllers/ThrowController.luau` | Client-only. Sends where the monster looks while it holds a survivor, and gives the charge to GrabViewController, which pulls the hand back |
+| ThrowHudController | `src/Client/Controllers/ThrowHudController.luau` | Client-only, visual. Shows the monster's player the throw key while they hold a survivor, and a crosshair that closes as the throw charges. Look in `HudConfig`. Nothing on touch, which cannot throw yet |
+| ThrowFlightController | `src/Client/Controllers/ThrowFlightController.luau` | Client-only, cosmetic. Draws a thrown survivor tumbling, with a trail, in place of the real body, which flies upright |
+| MonkeyBodyController | `src/Client/Controllers/MonkeyBodyController.luau` | Client-only. Turns off prediction of the dead bodies |
+| ThrowImpactController | `src/Client/Controllers/ThrowImpactController.luau` | Client-only, cosmetic. Answers each `ThrowImpact` of the server with a thud, dust and a shake, and with blood when it is hard |
+| CameraShakeController | `src/Client/Controllers/CameraShakeController.luau` | Client-only, visual. Shakes the camera without turning it, so it never moves the aim |
+| KeyText | `src/Client/Utility/KeyText.luau` | Client-only helper. Name of a key as printed on the keyboard or gamepad in use |
 | HeldBody | `src/Client/Utility/HeldBody.luau` | Copy of a held survivor with the closed hand and the monster's arm, for GrabViewController |
 | ArmSolver | `src/Client/Utility/ArmSolver.luau` | Two-bone arm math, for the first-person arms and the monster's arm |
 | FaceController | `src/Client/Controllers/FaceController.luau` | Client-only, cosmetic. Blends the other monkeys' faces to their current expression; a frightened face shivers. Opens the mouth with the volume of the player's voice (`MonkeyFaceConfig.Talk`) |
